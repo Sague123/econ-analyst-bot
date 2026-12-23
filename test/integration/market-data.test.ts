@@ -527,6 +527,26 @@ describe("отсутствие look-ahead", () => {
     expect(await values(id, "2026-10-20T00:00:00Z", { from: "2026-08-01" })).toHaveLength(2);
   });
 
+  it("versions: all — вся цепочка версий, известная к asOf, и ни одной более поздней", async () => {
+    const id = await series({ frequency: "monthly", historyFrom: "2026-08-01", availabilityPolicy: "source" }, macroSeries);
+    await loader().run(
+      id,
+      new FakeAdapter([
+        observation("2026-08-01", "3", at("2026-11-14T00:00:00Z")),
+        observation("2026-08-01", "2", at("2026-10-14T00:00:00Z")),
+        observation("2026-08-01", "1", at("2026-09-14T00:00:00Z")),
+        observation("2026-09-01", "9", at("2026-10-14T00:00:00Z")),
+      ]),
+    );
+    const read = async (asOf: string, versions: "effective" | "all") => {
+      const s = await readSnapshot(pool, { seriesIds: [id], from: "2026-08-01", asOf: at(asOf), receivedBy: new Date(clock.t), versions, allowSynthetic: true }, clock);
+      return (s.series[0] as ObservationSnapshot).points.map((p) => p.value);
+    };
+    expect(await read("2026-10-20T00:00:00Z", "all")).toEqual(["1", "2", "9"]);
+    expect(await read("2026-10-20T00:00:00Z", "effective")).toEqual(["2", "9"]);
+    expect(await read("2026-11-15T00:00:00Z", "all")).toEqual(["1", "2", "3", "9"]);
+  });
+
   it("база сама не принимает свечу, известную до закрытия или раньше получения", async () => {
     const id = await series();
     const insert = (available: string, received: string) =>

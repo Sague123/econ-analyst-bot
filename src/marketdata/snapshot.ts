@@ -23,6 +23,12 @@ export interface SnapshotRequest {
   from: IsoDate;
   asOf: Date;
   receivedBy: Date;
+  /**
+   * effective (по умолчанию) — одна действующая к asOf версия на период.
+   * all — все версии, известные к asOf: нужны, когда расчёт сам ходит по прошлым датам
+   * и на каждую должен увидеть тогдашнее значение, а не позднейший пересмотр.
+   */
+  versions?: "effective" | "all";
   /** Только для тестов. */
   allowSynthetic?: boolean;
 }
@@ -72,6 +78,7 @@ interface SeriesSnapshotBase {
 
 export interface CandleSnapshot extends SeriesSnapshotBase {
   kind: "candle";
+  /** По дате, затем по availableAt. */
   points: CandlePoint[];
 }
 
@@ -140,15 +147,17 @@ async function readSeries(client: PoolClient, id: string, req: SnapshotRequest):
   }
   const calendar = await loadCalendar(client, series.calendarId);
   const columns = VALUE_COLUMNS[series.kind];
-  const { rows } = await client.query<Row>(
-    `select distinct on (period_date) period_date::text as date, revision, observation_at, period_end, available_at,
+  // Из версий с одним available_at действует последняя полученная, остальные не были видны никогда.
+  const { rows: versions } = await client.query<Row>(
+    `select distinct on (period_date, available_at) period_date::text as date, revision, observation_at, period_end, available_at,
             available_basis as basis, received_at, quality, ${columns.join(", ")}
        from ${tableOf(series.kind)}
       where series_id = $1 and period_date >= $2 and available_at <= $3 and received_at <= $4
-      order by period_date, available_at desc, revision desc`,
+      order by period_date, available_at, revision desc`,
     [id, req.from, req.asOf, req.receivedBy],
   );
 
+  const rows = versions.filter((v, i) => versions[i + 1]?.date !== v.date);
   const present = new Set(rows.map((r) => r.date));
   const missing: MissingPeriod[] = rows.filter((r) => r.quality === "missing").map((r) => ({ date: r.date, reason: "source_missing" }));
   const pending: IsoDate[] = [];
@@ -165,6 +174,7 @@ async function readSeries(client: PoolClient, id: string, req: SnapshotRequest):
   missing.sort((a, b) => (a.date < b.date ? -1 : 1));
 
   const withValue = rows.filter((r) => r.quality !== "missing");
+  const returned = req.versions === "all" ? versions.filter((r) => r.quality !== "missing") : withValue;
   const base: SeriesSnapshotBase = {
     series,
     missing,
@@ -186,12 +196,12 @@ async function readSeries(client: PoolClient, id: string, req: SnapshotRequest):
   });
   const num = (v: string | null | undefined) => canonicalDecimal(v)!;
   if (series.kind === "observation") {
-    return { ...base, kind: "observation", points: withValue.map((r) => ({ ...point(r), value: num(r.value) })) };
+    return { ...base, kind: "observation", points: returned.map((r) => ({ ...point(r), value: num(r.value) })) };
   }
   return {
     ...base,
     kind: "candle",
-    points: withValue.map((r) => ({
+    points: returned.map((r) => ({
       ...point(r),
       open: num(r.open),
       high: num(r.high),
