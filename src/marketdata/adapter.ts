@@ -20,10 +20,11 @@ interface RawBase {
 
 export interface RawCandle extends RawBase {
   kind: "candle";
-  open: Decimal;
-  high: Decimal;
-  low: Decimal;
-  close: Decimal;
+  /** Все четыре цены null — источник отозвал свечу. Часть цен null — ошибка. */
+  open: Decimal | null;
+  high: Decimal | null;
+  low: Decimal | null;
+  close: Decimal | null;
   /** null — источник не даёт объём. Ноль — торгов не было. */
   volume: Decimal | null;
 }

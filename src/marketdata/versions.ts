@@ -91,13 +91,14 @@ export function normalizeRecord(
   if (!period) return reject("no_period", `${date}: по календарю ${series.calendarId} такого периода у ряда нет (выходной или сбой дат)`);
   if (receivedAt < (series.kind === "candle" ? period.endAt : period.startAt)) return reject("incomplete_period", `${date}: период ещё не закончился`);
 
-  const quality = raw.quality ?? (raw.kind === "observation" && raw.value === null ? "missing" : "single_source");
+  const withdrawn = raw.kind === "observation" ? raw.value === null : [raw.open, raw.high, raw.low, raw.close, raw.volume].every((v) => v === null);
+  const quality = raw.quality ?? (withdrawn ? "missing" : "single_source");
   if (!QUALITIES.includes(quality)) return reject("invalid_record", `неизвестное качество ${String(quality)}`);
 
   const values: Record<string, Decimal | null> = {};
   const source = raw as unknown as Record<string, unknown>;
   for (const column of VALUE_COLUMNS[series.kind]) {
-    const nullable = column === "volume" || column === "value";
+    const nullable = withdrawn || column === "volume" || column === "value";
     if (nullable && source[column] === null) {
       values[column] = null;
       continue;
@@ -107,15 +108,13 @@ export function normalizeRecord(
     values[column] = v;
   }
 
-  if (raw.kind === "candle") {
+  if (withdrawn !== (quality === "missing")) return reject("invalid_record", "пустое значение и качество missing бывают только вместе");
+  if (raw.kind === "candle" && !withdrawn) {
     const { open, high, low, close, volume } = values as Record<string, string>;
     if ([open, close, low].some((v) => compareDecimal(high!, v!) < 0) || [open, close].some((v) => compareDecimal(low!, v!) > 0)) {
       return reject("invalid_ohlc", `high ${high} и low ${low} не охватывают open ${open} и close ${close}`);
     }
     if (volume != null && compareDecimal(volume, "0") < 0) return reject("invalid_ohlc", `отрицательный объём ${volume}`);
-    if (quality === "missing") return reject("invalid_record", "свеча с качеством missing: нет свечи — не присылайте запись");
-  } else if ((values.value === null) !== (quality === "missing")) {
-    return reject("invalid_record", "пустое значение и качество missing бывают только вместе");
   }
 
   const claimedAt = raw.availableAt ?? null;

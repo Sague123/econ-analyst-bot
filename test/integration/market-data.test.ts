@@ -111,7 +111,7 @@ describe("миграции", () => {
       });
       const before = await shape();
       const { applied } = await migrate(p, await readMigrations("db/migrations"), { info: () => {} });
-      expect(applied).toEqual(["006_market_reference.sql", "007_market_data.sql"]);
+      expect(applied).toEqual(["006_market_reference.sql", "007_market_data.sql", "008_source_files.sql"]);
       expect(await shape()).toEqual(before);
     } finally {
       await base?.drop();

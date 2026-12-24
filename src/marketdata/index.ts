@@ -16,3 +16,20 @@ export {
   type SeriesSnapshot,
   type SnapshotRequest,
 } from "./snapshot.js";
+export { NYSE_SPECIAL, XNYS } from "./nyse.js";
+export { FileArchive, parseChecksum, sha256Of } from "./files/archive.js";
+export {
+  binanceKlinesPeriod,
+  binanceSpotKlines,
+  bybitSpotKlines,
+  compareCloses,
+  dailyCandlesCsv,
+  FileFormatError,
+  monthsBetween,
+  treasuryCurveCsv,
+  vintageCsv,
+  type Comparison,
+  type FileParser,
+  type ParsedFile,
+} from "./files/formats.js";
+export { FileImporter, type FileImport, type FileImporterOptions, type SourceFile } from "./files/import.js";

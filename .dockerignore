@@ -6,3 +6,6 @@ coverage
 test
 docs
 miniapp
+data
+experiments/market-validation/data
+experiments/market-validation/reports
