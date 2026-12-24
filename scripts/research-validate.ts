@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -29,12 +29,15 @@ async function main(): Promise<void> {
     },
   });
   const name = values.synthetic ? "synthetic" : "real";
-  const outDir = path.resolve(values.out ?? `experiments/market-validation/reports/validation/${name}`);
+  const protocol = await readProtocol(values.protocol);
+  const outDir = path.resolve(values.out ?? `experiments/market-validation/reports/${protocol.id === "v1" ? "validation" : `experiments/${protocol.id}`}/${name}`);
   if (path.relative(process.cwd(), outDir).startsWith("..")) throw new Error("--out — каталог внутри репозитория: пути входят в конфигурацию стенда");
   const step = (text: string) => process.stdout.write(`${new Date().toISOString().slice(11, 19)} ${text}\n`);
   const jobs = Number(values.jobs);
   if (!Number.isInteger(jobs) || jobs < 1) throw new Error("--jobs — целое число от 1");
-  const protocol = await readProtocol(values.protocol);
+  // Прогон начинается с очистки папки: чужой отчёт так терять нельзя.
+  const previous = await readFile(path.join(outDir, "report.json"), "utf8").then((t) => JSON.parse(t).protocol?.id as string, () => null);
+  if (previous !== null && previous !== protocol.id) throw new Error(`в ${outDir} лежит отчёт по протоколу ${previous}: укажите другую папку --out`);
 
   step("сборка моста");
   buildDist();
@@ -60,7 +63,12 @@ async function main(): Promise<void> {
     const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
     result.run = {
       generatedAt: new Date().toISOString(),
-      command: values.synthetic ? "npm run research:validate -- --synthetic" : `npm run research:validate -- --received-by ${receivedBy.toISOString()}`,
+      command: [
+        "npm run research:validate --",
+        values.synthetic ? "--synthetic" : `--received-by ${receivedBy.toISOString()}`,
+        ...(protocol.id === "v1" ? [] : [`--protocol ${values.protocol}`]),
+        ...(values.out ? [`--out ${values.out}`] : []),
+      ].join(" "),
       commit: git("rev-parse", "HEAD"),
       uncommittedChanges: git("status", "--porcelain", "--untracked-files=no") !== "",
       node: process.version,
