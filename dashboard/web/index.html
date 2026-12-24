@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Research Dashboard · econ-analyst-bot</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">К содержимому</a>
+  <header>
+    <strong>Research Dashboard</strong>
+    <nav aria-label="Экраны">
+      <a href="#overview">Эксперимент</a>
+      <a href="#anomalies">Аномалии</a>
+      <a href="#events">События</a>
+    </nav>
+    <span class="spacer"></span>
+    <label>Источник <select id="source"></select></label>
+    <button id="theme" type="button">Тема</button>
+  </header>
+  <div id="status"></div>
+  <main id="main" tabindex="-1"><p class="empty">Загрузка…</p></main>
+  <dialog id="detail" aria-labelledby="detail-title"></dialog>
+  <div id="tip" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
