@@ -28,6 +28,8 @@ from mvlab.splits import Fold, training_set
 def perturbed_future(dataset: Dataset, after: datetime, seed: int) -> Iterator[None]:
     """Меняет значения на месте, чтобы это увидела и модель, хранящая ссылку на набор."""
     rng = random.Random(seed)
+    # Свой генератор: цены портятся теми же числами, есть у ряда объём или нет.
+    volume_rng = random.Random(f"volume|{seed}")
     originals = {sid: rows[:] for sid, rows in dataset.series.items()}
     try:
         for sid in sorted(dataset.series):
@@ -35,7 +37,14 @@ def perturbed_future(dataset: Dataset, after: datetime, seed: int) -> Iterator[N
             for i, obs in enumerate(rows):
                 if obs.available_at > after:
                     value = obs.value * math.exp(rng.gauss(0.0, 0.5))
-                    rows[i] = replace(obs, value=value if obs.value != 0 else rng.gauss(0.0, 1.0))
+                    volume = obs.volume
+                    if volume is not None:
+                        volume = (volume or 1.0) * math.exp(volume_rng.gauss(0.0, 0.5))
+                    rows[i] = replace(
+                        obs,
+                        value=value if obs.value != 0 else rng.gauss(0.0, 1.0),
+                        volume=volume,
+                    )
         yield
     finally:
         for sid, rows in originals.items():

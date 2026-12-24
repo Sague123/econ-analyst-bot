@@ -1,0 +1,39 @@
+{
+  "format": "econ-validation-protocol/1",
+  "id": "v2-volume",
+  "frozenOn": "2026-12-24",
+  "holdoutStart": "2024-07-01",
+  "instruments": [
+    { "series": "BTCUSDT.SPOT.1D", "from": "2017-08-17", "sessionsPerYear": 365, "feeBps": 10, "slippageBps": 5 },
+    { "series": "SPX.PROXY.1D", "from": "2010-01-04", "sessionsPerYear": 252, "feeBps": 1, "slippageBps": 2 }
+  ],
+  "context": ["UST.REAL.10Y"],
+  "contextRegime": "UST.REAL.10Y",
+  "horizons": [
+    { "sessions": 1, "embargoDays": 5, "blockDays": 28, "minEffectiveN": 52 },
+    { "sessions": 5, "embargoDays": 7, "blockDays": 28, "minEffectiveN": 52 },
+    { "sessions": 20, "embargoDays": 28, "blockDays": 84, "minEffectiveN": 30 }
+  ],
+  "lab": {
+    "decision_hour_utc": 1,
+    "history_limit": 400,
+    "min_train": 750,
+    "test_fold_days": 90,
+    "alpha": 0.05,
+    "max_abstain_rate": 0.5,
+    "suspicious_skill": 0.3,
+    "bootstrap_samples": 2000,
+    "seed": 7
+  },
+  "core": {
+    "analogs": {
+      "features": ["return:5", "return:20", "return:60", "vol:5", "vol:20", "drawdown:60", "volume_ratio:20"],
+      "minAnalogs": 20,
+      "maxAnalogs": 50,
+      "maxDistance": 1,
+      "minScalingSample": 120,
+      "minRegimeMatchShare": 0.5,
+      "quantiles": [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95]
+    }
+  }
+}

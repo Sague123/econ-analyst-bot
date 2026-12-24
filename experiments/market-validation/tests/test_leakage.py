@@ -8,11 +8,22 @@ from typing import Any
 
 from mvlab import leakage
 from mvlab.config import EvalConfig
+from mvlab.contracts import Forecast, Snapshot
 from mvlab.data import Dataset
 from mvlab.models import BASELINES
 from mvlab.samples import SampleSet, build_samples
 from mvlab.splits import split
-from tests.helpers import GlobalScaler, Leaky, Level, Noisy, Oracle, Spy, dataset, run
+from tests.helpers import (
+    GlobalScaler,
+    Leaky,
+    Level,
+    Noisy,
+    Oracle,
+    Spy,
+    dataset,
+    normal_forecast,
+    run,
+)
 
 CONFIG = EvalConfig()
 
@@ -33,6 +44,24 @@ class LeakageTest(unittest.TestCase):
         self.assertEqual(statuses(report, "oracle"), {"invalid_leakage"})
         self.assertIn("future_invariance", checks(report, "oracle"))
         self.assertEqual(checks(report, "price_ridge"), set())
+
+    def test_model_peeking_at_future_volume_is_caught(self) -> None:
+        priced = dataset().series["SYN-A"]
+        data = Dataset([replace(o, volume=1000.0 + i % 7) for i, o in enumerate(priced)])
+        before = data.sha256()
+
+        class VolumePeek(Level):
+            name = "volume_peek"
+
+            def predict(self, snapshot: Snapshot) -> Forecast:
+                later = [o for o in data.series["SYN-A"] if o.available_at > snapshot.as_of]
+                return normal_forecast((later[0].volume or 0.0) * 1e-6 if later else 0.0)
+
+        report = run(data, extra={"volume_peek": lambda _s: VolumePeek()})
+        self.assertEqual(statuses(report, "volume_peek"), {"invalid_leakage"})
+        self.assertIn("future_invariance", checks(report, "volume_peek"))
+        self.assertEqual(checks(report, "price_ridge"), set())
+        self.assertEqual(data.sha256(), before)
 
     def test_full_sample_scaling_is_caught(self) -> None:
         data = dataset()
