@@ -28,6 +28,17 @@ def non_overlapping(times: Sequence[datetime], horizon_days: int) -> int:
     return count
 
 
+def non_overlapping_windows(windows: Sequence[tuple[datetime, datetime]]) -> int:
+    """То же для явных окон (закрытие базы, закрытие исхода): горизонт в сессиях."""
+    count = 0
+    free_from: datetime | None = None
+    for start, end in windows:
+        if free_from is None or start >= free_from:
+            count += 1
+            free_from = end
+    return count
+
+
 def block_length(times: Sequence[datetime], block_days: int) -> int:
     """Длина блока в наблюдениях, покрывающая block_days календарных дней."""
     if len(times) < 2:

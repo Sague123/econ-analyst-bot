@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict, dataclass, fields, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,6 +13,8 @@ from typing import Any
 @dataclass(frozen=True)
 class EvalConfig:
     horizon_days: int = 7
+    # Горизонт в сессиях календаря; задан — horizon_days не используется, нужен файл сессий.
+    horizon_sessions: int | None = None
     embargo_days: int = 7  # зазор между концом обучающих исходов и началом теста
     decision_hour_utc: int = 0  # ежедневная отметка времени прогноза
     history_limit: int = 400  # сколько последних наблюдений видит предиктор
@@ -30,18 +33,37 @@ class EvalConfig:
     # выигрыш выше этого на недельной доходности — повод искать утечку
     suspicious_skill: float = 0.30
     calibration_bins: int = 10
+    # Ряд контекста: результаты дополнительно режутся по его росту и падению за 20 значений.
+    context_regime: str | None = None
+    # Размер всей семьи проверок, если она больше одного прогона (несколько горизонтов и активов).
+    planned_comparisons: int | None = None
+    # Учебная симуляция: комиссия и проскальзывание за каждую сторону, в базисных пунктах.
+    # None — симуляция не считается.
+    fee_bps: float | None = None
+    slippage_bps: float = 0.0
 
     def __post_init__(self) -> None:
         if self.horizon_days < 1 or self.embargo_days < 0:
             raise ValueError("horizon_days >= 1 и embargo_days >= 0")
-        if self.block_days < self.horizon_days:
+        if self.horizon_sessions is not None and self.horizon_sessions < 1:
+            raise ValueError("horizon_sessions >= 1")
+        if self.block_days < self.horizon_span_days:
             raise ValueError("block_days не может быть меньше горизонта: исходы перекрываются")
+        if (self.fee_bps or 0.0) < 0 or self.slippage_bps < 0:
+            raise ValueError("fee_bps и slippage_bps не бывают отрицательными")
         if not 0 <= self.decision_hour_utc <= 23:
             raise ValueError("decision_hour_utc в диапазоне 0..23")
         if not 0.0 < self.holdout_fraction < 1.0:
             raise ValueError("holdout_fraction в (0, 1)")
         if self.min_train < 2 or self.test_fold_days < 1 or self.bootstrap_samples < 100:
             raise ValueError("min_train >= 2, test_fold_days >= 1, bootstrap_samples >= 100")
+
+    @property
+    def horizon_span_days(self) -> int:
+        """Сколько календарных дней занимает горизонт; для сессий — по пятидневной неделе."""
+        if self.horizon_sessions is None:
+            return self.horizon_days
+        return math.ceil(self.horizon_sessions * 7 / 5)
 
     def holdout_moment(self) -> datetime | None:
         if self.holdout_start is None:

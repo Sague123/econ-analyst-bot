@@ -131,9 +131,41 @@ class ForecastJournalTest(unittest.TestCase):
         with self.assertRaises(ExternalError):
             decode_forecast({"abstain_reason": "x", "point": 0.0})
 
-    def test_partial_forecast_is_rejected(self) -> None:
-        with self.assertRaises(ExternalError):
-            decode_forecast({"point": 0.0, "p_up": None, "intervals": []})
+    def test_empty_or_incomplete_answer_is_rejected(self) -> None:
+        for answer in (
+            {"point": None, "p_up": None, "intervals": None},
+            {"point": 0.0, "intervals": None},  # забытый p_up — ошибка, а не «вероятности нет»
+            {"point": 0.0, "p_up": 0.5, "intervals": [{"level": 0.8, "low": 0, "high": 1}]},
+            {"point": 0.0, "p_up": None, "intervals": None, "raw_frequency": {"share": 0.5}},
+        ):
+            with self.subTest(answer), self.assertRaises(ExternalError):
+                decode_forecast(answer)
+
+    def test_raw_frequency_is_journaled_apart_from_probability(self) -> None:
+        answer = decode_forecast(
+            {
+                "point": 0.01,
+                "p_up": None,
+                "intervals": None,
+                "raw_frequency": {"share": 0.6, "n": 25},
+            }
+        )
+        row = Row("SYN-A", T0, 0.1, "r", {"m": answer}, T0 + timedelta(days=7), T0)
+        self.assertEqual(
+            record("development", row)["forecasts"]["m"],
+            {
+                "point": 0.01,
+                "p_up": None,
+                "intervals": None,
+                "raw_frequency": {"share": 0.6, "n": 25, "calibrated": False},
+            },
+        )
+
+    def test_old_answer_is_still_accepted(self) -> None:
+        levels = [{"level": x, "low": -1.0, "high": 1.0} for x in (0.5, 0.8, 0.9)]
+        answer = decode_forecast({"point": 0.0, "p_up": 0.5, "intervals": levels})
+        self.assertEqual((answer.p_up, len(answer.intervals)), (0.5, 3))
+        self.assertIsNone(answer.raw_frequency)
 
     def test_meta_takes_part_in_comparison(self) -> None:
         self.assertNotEqual(Forecast.abstain("x", {"a": 1}), Forecast.abstain("x", {"a": 2}))

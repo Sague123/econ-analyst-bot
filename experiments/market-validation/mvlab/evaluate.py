@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import platform
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,9 +15,10 @@ from mvlab.contracts import CONTRACT_VERSION, PredictorFactory
 from mvlab.data import DataError, Dataset
 from mvlab.engine import Row, close, run_folds
 from mvlab.forecasts import record
-from mvlab.metrics import evaluate_model
-from mvlab.models import BASELINES, NAIVE_BASELINES, SIMPLE_PRICE_MODEL
+from mvlab.metrics import evaluate_model, matched, stability
+from mvlab.models import BASELINES, MOMENTUM, NAIVE_BASELINES, SIMPLE_PRICE_MODEL
 from mvlab.samples import build_samples
+from mvlab.simulate import simulate
 from mvlab.splits import split
 from mvlab.verdict import METRICS, compare, judge
 
@@ -47,6 +49,9 @@ def _stage(
             }
             for candidate, references in candidates.items()
         },
+        "matched": {c: matched(rows, c, config) for c in candidates if c not in BASELINES},
+        "stability": {c: stability(rows, c, "historical_median") for c in (MOMENTUM, *candidates)},
+        "evidence": dict(sorted(Counter(r.evidence for r in rows).items())),
     }
 
 
@@ -69,10 +74,19 @@ def evaluate(
         raise ValueError(f"имена заняты базовыми моделями: {sorted(set(extra) & set(BASELINES))}")
     factories = {**BASELINES, **extra}
     candidates: dict[str, tuple[str, ...]] = {SIMPLE_PRICE_MODEL: NAIVE_BASELINES}
-    candidates.update({name: (*NAIVE_BASELINES, SIMPLE_PRICE_MODEL) for name in extra})
+    candidates.update({name: (*NAIVE_BASELINES, MOMENTUM, SIMPLE_PRICE_MODEL) for name in extra})
     comparisons = len(instruments) * len(candidates) * len(METRICS)
+    if config.planned_comparisons is not None:
+        if config.planned_comparisons < comparisons:
+            raise ValueError(
+                f"planned_comparisons {config.planned_comparisons} меньше проверок в прогоне: "
+                f"{comparisons}"
+            )
+        comparisons = config.planned_comparisons
     names = list(factories)
 
+    if config.context_regime is not None and config.context_regime not in dataset.series:
+        raise DataError(f"context_regime: в данных нет ряда {config.context_regime}")
     samples = {i: build_samples(dataset, i, config) for i in instruments}
     splits = {i: split(samples[i].samples, config) for i in instruments}
     for instrument, parts in splits.items():
@@ -119,7 +133,7 @@ def evaluate(
         failures: list[dict[str, str]] = []
         probes = 0
         for stage, folds in stages.items():
-            rows = run_folds(folds, factories, config.seed)
+            rows = run_folds(folds, factories, config.seed, config.context_regime)
             if forecasts is not None:
                 forecasts.extend(record(stage, row) for row in rows)
             evaluated[stage] = _stage(
@@ -131,6 +145,7 @@ def evaluate(
                 f"{instrument}/{stage}",
             )
             evaluated[stage]["folds"] = len(folds)
+            evaluated[stage]["simulation"] = simulate(dataset, instrument, rows, names, config)
             report = leakage.audit(dataset, instrument, factories, folds, config)
             probes += report["probes"]
             failures.extend({**f, "stage": stage} for f in report["failures"])

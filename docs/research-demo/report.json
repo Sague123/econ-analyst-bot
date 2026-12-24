@@ -1,9 +1,9 @@
 {
   "kind": "synthetic",
   "run": {
-    "generatedAt": "2026-12-24T04:09:31.334Z",
-    "commit": "d3b6fdd433b154a0793404ece96280b0455b4aa6",
-    "uncommittedChanges": false,
+    "generatedAt": "2026-12-24T09:51:00.778Z",
+    "commit": "8af8a4309c4ec7bc2212cb027f98afbde4c76d64",
+    "uncommittedChanges": true,
     "node": "v22.24.0",
     "python": "3.13.18",
     "platform": "linux"
@@ -12,7 +12,7 @@
     "from": "2023-07-01",
     "asOf": "2026-12-01T01:00:00.000Z",
     "receivedBy": "2026-12-01T01:00:00.000Z",
-    "sha256": "c300ac4ac1e197e46e7f5501f83bc7876423a60ce37e74973bd2d9e0e7e89d4d",
+    "sha256": "66d70de153cec78128fae293bee99e234dc2603424ecda71bfb5240d369df518",
     "calendarsSha256": "6db78830699d90f8abc350e1257f79e29b212e745d600f273644b12c2b680ba4",
     "analyticsConfigSha256": "48f93e5004e3005452b7c2fb4f73cd006d78c58c2b281215b9847c47e74efc53",
     "series": [
@@ -30,6 +30,7 @@
         },
         "reconstructed": 1248,
         "withdrawals": 0,
+        "early": 0,
         "firstDate": "2023-07-01",
         "lastDate": "2026-11-30",
         "missing": [
@@ -54,6 +55,7 @@
         },
         "reconstructed": 886,
         "withdrawals": 0,
+        "early": 0,
         "firstDate": "2023-07-03",
         "lastDate": "2026-11-30",
         "missing": [],
@@ -73,6 +75,7 @@
         },
         "reconstructed": 886,
         "withdrawals": 1,
+        "early": 0,
         "firstDate": "2023-07-03",
         "lastDate": "2026-11-30",
         "missing": [],
@@ -92,6 +95,7 @@
         },
         "reconstructed": 0,
         "withdrawals": 0,
+        "early": 0,
         "firstDate": "2023-07-03",
         "lastDate": "2026-11-27",
         "missing": [],
@@ -113,6 +117,7 @@
         },
         "reconstructed": 0,
         "withdrawals": 0,
+        "early": 0,
         "firstDate": "2023-07-01",
         "lastDate": "2026-10-01",
         "missing": [],
@@ -478,10 +483,11 @@
     }
   ],
   "lab": {
-    "configHash": "3ca4f51df9dfd6375c72f42a0913f4c1de7d2f8ae1662dc415798e4ca60be1e4",
-    "dataSha256": "49b99523789d1d21e8c8bce840c842f3eb3fcb7d92018dda8246f83df34ca25d",
+    "configHash": "029b39d4f24bc2a3aaa4f7a8c84aae0148032d0634206ea00217beb7e9fb7874",
+    "dataSha256": "be7cba43926a093d248a9500ea8ae4eb4a668ae5b11af1dc60aba906513a72a3",
     "config": {
       "horizon_days": 7,
+      "horizon_sessions": null,
       "embargo_days": 7,
       "decision_hour_utc": 1,
       "history_limit": 400,
@@ -498,14 +504,19 @@
       "min_effective_n": 52,
       "max_abstain_rate": 0.5,
       "suspicious_skill": 0.3,
-      "calibration_bins": 10
+      "calibration_bins": 10,
+      "context_regime": null,
+      "planned_comparisons": null,
+      "fee_bps": null,
+      "slippage_bps": 0
     },
     "models": {
       "zero": "1",
       "historical_median": "1",
       "unconditional": "1",
+      "momentum": "1",
       "price_ridge": "1",
-      "ts_analogs": "1+48f93e5004e3"
+      "ts_analogs": "2+48f93e5004e3"
     },
     "multiplicity": {
       "comparisons_in_run": 8,
@@ -544,8 +555,8 @@
               "p_threshold": 0.00625
             },
             "brier": {
-              "status": "insufficient_data",
-              "reason": "неперекрывающихся исходов 9 < 52",
+              "status": "not_applicable",
+              "reason": "модель не даёт откалиброванной вероятности: сырая частота по Brier не оценивается",
               "p_threshold": 0.00625
             }
           }
@@ -603,6 +614,21 @@
                   "0.9": 0.8492462311557789
                 }
               },
+              "momentum": {
+                "n": 597,
+                "nTotal": 597,
+                "nEffective": 86,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.06439757490694445,
+                "brier": 0.25023870940509274,
+                "ece": 0.055842217650938004,
+                "coverage": {
+                  "0.5": 0.4288107202680067,
+                  "0.8": 0.7638190954773869,
+                  "0.9": 0.8525963149078727
+                }
+              },
               "price_ridge": {
                 "n": 592,
                 "nTotal": 597,
@@ -630,8 +656,8 @@
                   "regime_mismatch": 292
                 },
                 "mae": 0.06747501648573213,
-                "brier": 0.3613417295804587,
-                "ece": 0.266552257266543,
+                "brier": null,
+                "ece": null,
                 "coverage": {
                   "0.5": 0.14285714285714285,
                   "0.8": 0.5714285714285714,
@@ -692,6 +718,21 @@
                   "0.9": 0.8579088471849866
                 }
               },
+              "momentum": {
+                "n": 373,
+                "nTotal": 373,
+                "nEffective": 54,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.06417418990488054,
+                "brier": 0.2452798355982169,
+                "ece": 0.01155096685870749,
+                "coverage": {
+                  "0.5": 0.5013404825737265,
+                  "0.8": 0.7935656836461126,
+                  "0.9": 0.8632707774798928
+                }
+              },
               "price_ridge": {
                 "n": 373,
                 "nTotal": 373,
@@ -719,8 +760,8 @@
                   "regime_mismatch": 257
                 },
                 "mae": 0.13120394149393186,
-                "brier": 0.2691110416862986,
-                "ece": 0.13063828216405393,
+                "brier": null,
+                "ece": null,
                 "coverage": {
                   "0.5": 0.16666666666666666,
                   "0.8": 0.3333333333333333,
@@ -761,8 +802,8 @@
               "p_threshold": 0.00625
             },
             "brier": {
-              "status": "insufficient_data",
-              "reason": "неперекрывающихся исходов 8 < 52",
+              "status": "not_applicable",
+              "reason": "модель не даёт откалиброванной вероятности: сырая частота по Brier не оценивается",
               "p_threshold": 0.00625
             }
           }
@@ -820,6 +861,21 @@
                   "0.9": 0.8461538461538461
                 }
               },
+              "momentum": {
+                "n": 351,
+                "nTotal": 351,
+                "nEffective": 71,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.018674426041213468,
+                "brier": 0.25765857443263407,
+                "ece": 0.10000764835310137,
+                "coverage": {
+                  "0.5": 0.396011396011396,
+                  "0.8": 0.7037037037037037,
+                  "0.9": 0.8205128205128205
+                }
+              },
               "price_ridge": {
                 "n": 351,
                 "nTotal": 351,
@@ -845,8 +901,8 @@
                   "regime_mismatch": 135
                 },
                 "mae": 0.027308769930131076,
-                "brier": 0.27439316329235114,
-                "ece": 0.33344403864857913,
+                "brier": null,
+                "ece": null,
                 "coverage": {
                   "0.5": 0.14285714285714285,
                   "0.8": 0.2857142857142857,
@@ -907,6 +963,21 @@
                   "0.9": 0.8421052631578947
                 }
               },
+              "momentum": {
+                "n": 266,
+                "nTotal": 266,
+                "nEffective": 54,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.019158090300753664,
+                "brier": 0.2549975145231764,
+                "ece": 0.05109596023958213,
+                "coverage": {
+                  "0.5": 0.4398496240601504,
+                  "0.8": 0.7556390977443609,
+                  "0.9": 0.849624060150376
+                }
+              },
               "price_ridge": {
                 "n": 266,
                 "nTotal": 266,
@@ -933,8 +1004,8 @@
                   "regime_mismatch": 208
                 },
                 "mae": 0.01583333020779757,
-                "brier": 0.2440351992839051,
-                "ece": 0.18297496728606996,
+                "brier": null,
+                "ece": null,
                 "coverage": {
                   "0.5": 0.47058823529411764,
                   "0.8": 0.7058823529411765,

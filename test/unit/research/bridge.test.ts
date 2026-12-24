@@ -15,7 +15,7 @@ const loose = { analogs: { quantiles: [...REQUIRED_QUANTILES], features: ["retur
 
 const version = (i: number, over: Partial<ResearchVersion> = {}): ResearchVersion => {
   const s = cal.sessions[i]!;
-  return { ref: `md:${COIN}:${s.date}:r0`, date: s.date, observationAt: s.closeAt, availableAt: s.closeAt, receivedAt: s.closeAt, basis: "derived", order: 0, value: closes[i]!, ...over };
+  return { ref: `md:${COIN}:${s.date}:r0`, date: s.date, observationAt: s.closeAt, periodEnd: s.closeAt, availableAt: s.closeAt, receivedAt: s.closeAt, basis: "derived", order: 0, value: closes[i]!, ...over };
 };
 const dataset = (synthetic = true): ResearchDataset => ({
   from: "2024-01-01",
@@ -47,20 +47,43 @@ describe("мост: протокол", () => {
   it("прогноз — медиана и квантили исходов аналогов ядра, в логарифмах", () => {
     const b = ready();
     expect(b.handle(fit())).toEqual({ ok: true, labels_checked: 373 });
-    const reply = b.handle(predict(400)) as { point: number; p_up: number; intervals: { level: number; low: number; high: number }[]; meta: Record<string, unknown> };
+    const reply = b.handle(predict(400)) as { point: number; p_up: null; raw_frequency: { share: number; n: number }; intervals: { level: number; low: number; high: number }[]; meta: Record<string, unknown> };
     const asOf = cal.sessions[400]!.closeAt;
     const outcomesKnownBy = cal.sessions[386]!.closeAt;
     const core = findAnalogs({ targetId: COIN, asOf, calendar: cal, observations: series(COIN, cal, closes), episodes: { from: cal.sessions[0]!.closeAt, outcomesKnownBy } }, loose);
     if (core.status !== "ok") throw new Error("ожидались аналоги");
     const logs = core.analogs.map((a) => Math.log1p(a.outcome));
     expect(reply.point).toBeCloseTo(Math.log1p(core.outcomes.median), 14);
-    expect(reply.p_up).toBe((logs.filter((x) => x > 0).length + 1) / (logs.length + 2));
+    // Частота — отдельно, с размером выборки; вероятности ядро не обещает.
+    expect(reply.p_up).toBeNull();
+    expect(reply.raw_frequency).toEqual({ share: logs.filter((x) => x > 0).length / logs.length, n: logs.length });
     expect(reply.intervals.map((i) => i.level)).toEqual([0.5, 0.8, 0.9]);
     for (const i of reply.intervals) {
       expect(i.low).toBeGreaterThanOrEqual(Math.min(...logs));
       expect(i.high).toBeLessThanOrEqual(Math.max(...logs));
     }
     expect(reply.meta).toMatchObject({ outcomes_known_by: outcomesKnownBy.toISOString(), anchor_ref: `md:${COIN}:${cal.sessions[400]!.date}:r0` });
+  });
+
+  it("горизонт в сессиях: пять закрытий вперёд, окна исходов не перекрываются", () => {
+    const config = { analogs: { ...loose.analogs, horizonSessions: 5 } };
+    const five = range(0, 380).map((i) => ({ ...example(i, Math.log(closes[i + 5]! / closes[i]!)), label_known_at: cal.sessions[i + 5]!.closeAt.toISOString() }));
+    const b = ready(config);
+    expect(b.handle(fit(five))).toEqual({ ok: true, labels_checked: 375 });
+    const reply = b.handle(predict(400)) as { point: number };
+    const core = findAnalogs(
+      { targetId: COIN, asOf: cal.sessions[400]!.closeAt, calendar: cal, observations: series(COIN, cal, closes), episodes: { from: cal.sessions[0]!.closeAt, outcomesKnownBy: cal.sessions[384]!.closeAt } },
+      config,
+    );
+    if (core.status !== "ok") throw new Error("ожидались аналоги");
+    expect(core.horizonSessions).toBe(5);
+    expect(reply.point).toBeCloseTo(Math.log1p(core.outcomes.median), 14);
+    const index = (date: string) => cal.sessions.findIndex((s) => s.date === date);
+    const starts = core.analogs.map((a) => index(a.outcomeFrom)).sort((x, y) => x - y);
+    for (const a of core.analogs) expect(index(a.outcomeTo) - index(a.outcomeFrom)).toBe(5);
+    for (let i = 1; i < starts.length; i++) expect(starts[i]! - starts[i - 1]!).toBeGreaterThanOrEqual(5);
+    // Семидневные исходы при пятисессионном горизонте мост не примет.
+    expect(() => ready(config).handle(fit())).toThrow(/по календарю ядра/);
   });
 
   it("отказ ядра — причина и ни одного числа прогноза", () => {

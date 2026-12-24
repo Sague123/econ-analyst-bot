@@ -10,12 +10,15 @@ import type { Manifest } from "./export.js";
  * - Аналоги — только из обучающей части: исход эпизода известен не позже последнего исхода в fit.
  *   Иначе ядро доучивалось бы внутри embargo и holdout.
  * - Отказ ядра остаётся отказом с причиной, без единого числа.
- * - Точка и интервалы — медиана и квантили исходов отобранных аналогов. p_up — доля выросших среди
- *   них со сглаживанием (k + 1) / (n + 2), как у базовых моделей стенда. Это некалиброванная частота:
- *   она существует, чтобы стенд её проверил, и наружу как вероятность не отдаётся.
+ * - Точка и интервалы — медиана и квантили исходов отобранных аналогов.
+ * - raw_frequency — доля выросших среди аналогов вместе с размером выборки, без сглаживания. Это
+ *   описание прошлого, а не вероятность. Калибровки у ядра нет, поэтому p_up всегда null и Brier
+ *   по ядру не считается.
+ * - Макроряды контекста в расчёт не входят: у ядра нет для них признака. В основаниях прогноза
+ *   записано, какие их значения были известны на этот момент.
  */
 
-export const BRIDGE_VERSION = "1";
+export const BRIDGE_VERSION = "2";
 export const PREDICTOR_NAME = "ts_analogs";
 const CONTRACT_VERSION = "1";
 const DAY_MS = 86_400_000;
@@ -131,7 +134,8 @@ export class AnalogsBridge {
         calendars_sha256: m.calendarsSha256,
         config_sha256: m.configSha256,
         config: this.config,
-        p_up: "uncalibrated: (k + 1) / (n + 2) по исходам отобранных аналогов",
+        p_up: null,
+        raw_frequency: "k / n по исходам отобранных аналогов, не откалибрована",
       },
     };
   }
@@ -186,6 +190,11 @@ export class AnalogsBridge {
       anchor_ref: anchor === null ? null : this.refAt(t.instrument, anchor, snapshot.as_of),
       regime: result.current.regime.label,
       eligible: result.coverage.eligible,
+      context_not_used: Object.fromEntries(
+        Object.entries(snapshot.context)
+          .filter(([id]) => !(id in this.instruments))
+          .map(([id, series]) => [id, this.contextRef(id, series.at(-1))]),
+      ),
     };
     if (result.status === "refused") {
       return { abstain_reason: result.reasons.map((r) => r.code).join("+"), meta: { ...meta, reasons: result.reasons } };
@@ -196,7 +205,8 @@ export class AnalogsBridge {
     const q = (p: number) => Math.log1p(result.outcomes.quantiles.find((x) => x.p === p)!.value);
     return {
       point: q(0.5),
-      p_up: (ups + 1) / (n + 2),
+      p_up: null,
+      raw_frequency: { share: ups / n, n },
       intervals: INTERVALS.map(({ level, low, high }) => ({ level, low: q(low), high: q(high) })),
       meta: {
         ...meta,
@@ -207,6 +217,10 @@ export class AnalogsBridge {
         })),
       },
     };
+  }
+
+  private contextRef(id: string, last: WireVersion | undefined): string | null {
+    return last ? (this.manifest.refs[id]?.[new Date(last.observed_at).toISOString()]?.[last.revision] ?? null) : null;
   }
 
   private ingest(versions: readonly WireVersion[]): void {
@@ -245,19 +259,21 @@ export class AnalogsBridge {
   }
 
   /**
-   * Стенд и ядро обязаны одинаково понимать «7 дней»: исход каждого примера пересчитывается по
+   * Стенд и ядро обязаны одинаково понимать горизонт: исход каждого примера пересчитывается по
    * календарю ядра. Проверяются примеры, чей исход уже есть среди переданных наблюдений.
    */
   private checkLabels(m: Fit, calendar: TradingCalendar): number {
     const closes = calendar.sessions.map((s) => s.closeAt.getTime());
-    const lastClosed = (t: number) => closes[closes.findLastIndex((c) => c <= t)];
-    const horizon = this.config.analogs.horizonDays * DAY_MS;
+    const lastClosed = (t: number) => closes.findLastIndex((c) => c <= t);
+    const { horizonDays, horizonSessions } = this.config.analogs;
+    const days = horizonDays * DAY_MS;
     let checked = 0;
     for (const e of m.examples) {
       const at = new Date(e.as_of).toISOString();
-      if (e.label_known_at < e.as_of + horizon) throw new BridgeError(`${at}: исход известен раньше конца горизонта`);
-      const from = lastClosed(e.as_of);
-      const to = lastClosed(e.as_of + horizon);
+      const start = lastClosed(e.as_of);
+      const from = closes[start];
+      const to = closes[horizonSessions === undefined ? lastClosed(e.as_of + days) : start + horizonSessions];
+      if (e.label_known_at < (horizonSessions === undefined ? e.as_of + days : (to ?? Infinity))) throw new BridgeError(`${at}: исход известен раньше конца горизонта`);
       if (from === undefined || to === undefined || from === to) throw new BridgeError(`${at}: по календарю у примера нет исхода`);
       const versions = this.store.get(e.instrument)?.get(to);
       if (versions?.[0]?.revision !== 0) continue;

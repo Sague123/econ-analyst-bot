@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 from mvlab.config import EvalConfig
 from mvlab.contracts import Observation, Snapshot, TrainingExample, Version, Withdrawal
-from mvlab.data import DataError, Dataset, PointInTimeView
+from mvlab.data import DataError, Dataset, PointInTimeView, evidence
 from mvlab.features import MIN_HISTORY
 
 
@@ -19,6 +19,14 @@ from mvlab.features import MIN_HISTORY
 class SampleSet:
     samples: list[TrainingExample]  # по возрастанию as_of, только с известным исходом
     excluded: dict[str, int]
+
+
+@dataclass(frozen=True)
+class _Resolved:
+    target: float
+    known_at: datetime
+    outcome_at: datetime
+    source: str
 
 
 class _Outcomes:
@@ -50,11 +58,16 @@ class _Outcomes:
         known = [v for v in versions if v.available_at <= known_at]
         return isinstance(max(known, key=lambda v: v.revision), Withdrawal)
 
-    def resolve(
-        self, as_of: datetime, base_at: datetime, config: EvalConfig
-    ) -> tuple[float, datetime] | str:
+    def resolve(self, as_of: datetime, base_at: datetime, config: EvalConfig) -> _Resolved | str:
         end = as_of + timedelta(days=config.horizon_days)
-        if self.sessions is not None:
+        if config.horizon_sessions is not None:
+            if self.sessions is None:
+                raise DataError("horizon_sessions: нужны закрытия сессий (--sessions)")
+            index = bisect.bisect_left(self.sessions, base_at) + config.horizon_sessions
+            if index >= len(self.sessions) or self.sessions[index] > self.times[-1]:
+                return "unresolved"
+            end = end_at = self.sessions[index]
+        elif self.sessions is not None:
             session = self.last_session(end)
             assert session is not None  # base_at — сама сессия
             if session > self.times[-1]:
@@ -82,7 +95,7 @@ class _Outcomes:
         )
         if base.value <= 0 or first.value <= 0:
             return "non_positive_value"
-        return math.log(first.value / base.value), known_at
+        return _Resolved(math.log(first.value / base.value), known_at, end_at, first.source)
 
 
 def build_samples(dataset: Dataset, instrument: str, config: EvalConfig) -> SampleSet:
@@ -115,7 +128,7 @@ def build_samples(dataset: Dataset, instrument: str, config: EvalConfig) -> Samp
         if moment - previous_base > staleness:
             excluded["stale_at_origin"] += 1
             continue
-        # Последняя закрытая сессия ещё без цены: горизонт от предыдущей был бы длиннее 7 дней.
+        # Последняя закрытая сессия ещё без цены: горизонт от предыдущей был бы длиннее.
         if outcomes.sessions is not None and outcomes.last_session(moment) != previous_base:
             excluded["last_session_unavailable"] += 1
             continue
@@ -132,5 +145,10 @@ def build_samples(dataset: Dataset, instrument: str, config: EvalConfig) -> Samp
         }
         vintages = tuple(v for view in views.values() for v in view.vintages())
         snapshot = Snapshot(instrument, moment, history, context, vintages)
-        samples.append(TrainingExample(snapshot, resolved[0], resolved[1]))
+        grade = evidence({o.source for o in history} | {resolved.source})
+        samples.append(
+            TrainingExample(
+                snapshot, resolved.target, resolved.known_at, resolved.outcome_at, grade
+            )
+        )
     return SampleSet(samples, dict(sorted(excluded.items())))

@@ -48,9 +48,11 @@ def training_set(
 def assert_no_overlap(
     train: Sequence[TrainingExample], cutoff: datetime, config: EvalConfig
 ) -> None:
-    horizon = timedelta(days=config.horizon_days + config.embargo_days)
+    embargo = timedelta(days=config.embargo_days)
+    horizon = timedelta(days=config.horizon_days)
     for s in train:
-        if s.snapshot.as_of + horizon > cutoff:
+        ends = s.outcome_at if config.horizon_sessions is not None else None
+        if (ends or s.snapshot.as_of + horizon) + embargo > cutoff:
             raise LeakageError(
                 f"обучающая точка {s.snapshot.as_of.date()} пересекается с тестом с {cutoff.date()}"
             )

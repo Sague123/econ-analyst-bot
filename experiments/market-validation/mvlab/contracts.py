@@ -110,6 +110,8 @@ class TrainingExample:
     snapshot: Snapshot
     target: float  # лог-доходность за горизонт
     label_known_at: datetime  # с этого момента исход был известен
+    outcome_at: datetime | None = None  # закрытие, на котором взят исход
+    evidence: str = ""  # худшее происхождение среди использованных цен: см. data.EVIDENCE
 
 
 @dataclass(frozen=True)
@@ -120,18 +122,44 @@ class Interval:
 
 
 @dataclass(frozen=True)
+class RawFrequency:
+    """Доля выросших в выборке модели: описание прошлого, а не вероятность, Brier не считается."""
+
+    share: float
+    n: int
+
+    def __post_init__(self) -> None:
+        if self.n < 1 or not 0.0 <= self.share <= 1.0:
+            raise ValueError("raw_frequency: нужны n >= 1 и доля в [0, 1]")
+
+
+@dataclass(frozen=True)
 class Forecast:
-    """Прогноз лог-доходности за горизонт либо отказ с причиной."""
+    """Прогноз лог-доходности за горизонт либо отказ с причиной.
+
+    Любая часть может отсутствовать, но не все сразу; каждая метрика считается только там,
+    где есть её часть. p_up — вероятность, за которую модель отвечает: её проверяют Brier
+    и калибровка. Непроверенную частоту передают в raw_frequency, а p_up оставляют None.
+    """
 
     point: float | None
     p_up: float | None  # вероятность доходности строго больше нуля
     intervals: tuple[Interval, ...] = ()
     abstain_reason: str | None = None
     meta: Mapping[str, object] | None = None  # основания прогноза: ссылки, версии, причины отказа
+    raw_frequency: RawFrequency | None = None
 
     @classmethod
     def abstain(cls, reason: str, meta: Mapping[str, object] | None = None) -> Forecast:
         return cls(point=None, p_up=None, abstain_reason=reason, meta=meta)
+
+    @property
+    def direction(self) -> int | None:
+        """Знак точки; без точки — по вероятности. Ноль и 0.5 направления не дают."""
+        lean = self.point
+        if lean is None and self.p_up is not None:
+            lean = self.p_up - 0.5
+        return None if not lean else 1 if lean > 0 else -1
 
     @property
     def abstained(self) -> bool:
@@ -139,14 +167,17 @@ class Forecast:
 
     def __post_init__(self) -> None:
         if self.abstain_reason is not None:
-            if self.point is not None or self.p_up is not None or self.intervals:
+            numbers = (self.point, self.p_up, self.raw_frequency)
+            if any(x is not None for x in numbers) or self.intervals:
                 raise ValueError("отказ от прогноза не должен содержать чисел")
             return
-        if self.point is None or not math.isfinite(self.point):
+        if self.point is None and self.p_up is None and not self.intervals:
+            raise ValueError("пустой прогноз: нет ни точки, ни вероятности, ни интервалов")
+        if self.point is not None and not math.isfinite(self.point):
             raise ValueError("point должен быть конечным числом")
-        if self.p_up is None or not 0.0 <= self.p_up <= 1.0:
+        if self.p_up is not None and not 0.0 <= self.p_up <= 1.0:
             raise ValueError("p_up должен быть в [0, 1]")
-        if tuple(i.level for i in self.intervals) != INTERVAL_LEVELS:
+        if self.intervals and tuple(i.level for i in self.intervals) != INTERVAL_LEVELS:
             raise ValueError(f"нужны интервалы уровней {INTERVAL_LEVELS}")
         for i in self.intervals:
             if not (math.isfinite(i.low) and math.isfinite(i.high) and i.low <= i.high):

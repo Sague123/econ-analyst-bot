@@ -5,12 +5,13 @@ from datetime import timedelta
 
 from mvlab import stats
 from mvlab.config import EvalConfig
-from mvlab.contracts import Forecast, Interval
+from mvlab.contracts import Forecast, Interval, RawFrequency
 from mvlab.engine import Row
 from mvlab.features import price_features
 from mvlab.metrics import calibration, evaluate_model
-from mvlab.models import HistoricalMedian, PriceRidge, ZeroChange, quantile, solve
+from mvlab.models import HistoricalMedian, PriceRidge, SignMomentum, ZeroChange, quantile, solve
 from mvlab.samples import build_samples
+from mvlab.verdict import compare, judge
 from tests.helpers import T0, dataset
 
 
@@ -56,6 +57,20 @@ class ModelTest(unittest.TestCase):
         prediction = model.predict(self.samples[200].snapshot)
         self.assertEqual((prediction.point, prediction.p_up), (0.0, 0.5))
 
+    def test_momentum_uses_the_side_the_market_is_on(self) -> None:
+        train = self.samples[:400]
+        model = SignMomentum()
+        model.fit(train)
+        for sample in (self.samples[450], self.samples[520], self.samples[600]):
+            features = price_features(sample.snapshot.history)
+            assert features is not None
+            same = sorted(
+                e.target
+                for e in train
+                if (f := price_features(e.snapshot.history)) and (f[2] > 0) == (features[2] > 0)
+            )
+            self.assertEqual(model.predict(sample.snapshot).point, quantile(same, 0.5))
+
     def test_quantile_and_solver(self) -> None:
         self.assertEqual(quantile([0.0, 1.0, 2.0, 3.0], 0.5), 1.5)
         x = solve([[2.0, 1.0], [1.0, 3.0]], [3.0, 5.0])
@@ -66,7 +81,11 @@ class ModelTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             Forecast(0.0, 1.5)
         with self.assertRaises(ValueError):
-            Forecast(0.0, 0.5)  # без интервалов
+            Forecast(None, None)  # пустой прогноз — это отказ, и у него есть причина
+        with self.assertRaises(ValueError):
+            Forecast(0.0, None, (Interval(0.8, -1.0, 1.0),))  # не все уровни
+        with self.assertRaises(ValueError):
+            RawFrequency(0.5, 0)
         with self.assertRaises(ValueError):
             Forecast(0.0, None, abstain_reason="x")
 
@@ -89,6 +108,48 @@ class MetricTest(unittest.TestCase):
         self.assertEqual(result["abstain_reasons"], {"почему": 1})
         self.assertEqual(result["n_effective"], 3)
         self.assertTrue(result["regimes"]["r"]["sparse"])
+
+    def test_forecast_without_probability(self) -> None:
+        """Точка, интервалы и знак оцениваются; сырая частота в Brier и калибровку не попадает."""
+        intervals = tuple(Interval(x, -0.05, 0.05) for x in (0.5, 0.8, 0.9))
+        targets = [0.02, -0.04, 0.10, 0.01]
+        rows = [
+            Row(
+                "SYN-A",
+                T0 + timedelta(days=8 * i),
+                y,
+                "r",
+                {
+                    "raw": Forecast(0.01, None, intervals, raw_frequency=RawFrequency(0.6, 25)),
+                    "old": Forecast(0.01, 0.6, intervals),
+                    "point": Forecast(0.01, None),
+                },
+            )
+            for i, y in enumerate(targets)
+        ]
+        config = EvalConfig()
+        raw, old, point = (evaluate_model(rows, m, config, "k") for m in ("raw", "old", "point"))
+        self.assertAlmostEqual(raw["direction"], 0.75)
+        self.assertEqual(raw["mae"], old["mae"])
+        self.assertEqual(raw["coverage"]["0.8"]["mean"], 0.75)
+        self.assertNotIn("brier", raw)
+        self.assertNotIn("calibration", raw)
+        self.assertEqual(raw["raw_frequency"]["min_sample"], 25)
+        self.assertIn("brier", old)
+        self.assertNotIn("coverage", point)
+        cell = compare(rows, "raw", "old", config, 2, "k")
+        self.assertIn("mae", cell)
+        self.assertNotIn("brier", cell)
+        view = {"model": raw, "comparisons": {"old": cell}}
+        self.assertEqual(
+            judge("brier", "raw", ("old",), view, None, [], 0, 2, config)["status"],
+            "not_applicable",
+        )
+
+    def test_zero_forecast_has_no_direction(self) -> None:
+        self.assertIsNone(Forecast(0.0, 0.7).direction)
+        self.assertEqual(Forecast(None, 0.3).direction, -1)
+        self.assertIsNone(Forecast(None, 0.5).direction)
 
     def test_calibration(self) -> None:
         table = calibration([(0.75, True), (0.75, True), (0.75, False), (1.0, True)], 10)

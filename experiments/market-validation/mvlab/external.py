@@ -4,7 +4,8 @@
   hello   {contract_version, seed, history_limit}      -> {name, version, params?}
   fit     {observations: [...], examples: [...]}       -> {ok: true}
   predict {snapshot: {instrument, as_of, history, context}}
-                                                       -> {point, p_up, intervals}
+                                                       -> {point, p_up, intervals,
+                                                           raw_frequency?: {share, n}}
                                                         или {abstain_reason};
                                                         meta? — основания, в журнал прогнозов
   close   {}                                           -> процесс завершается
@@ -16,6 +17,11 @@ history_limit последних. Будущего относительно об
 Дополнение к версии 1 (старые предикторы его не заметят): поле vintages в fit и в snapshot —
 заменённые значения и отзывы, известные к тому времени; value: null — значение отозвано,
 и до следующей ревизии его нет. Если отзывов в данных нет, без поля можно обойтись.
+
+Каждое из полей point, p_up, intervals может быть null, но не все три. p_up — только вероятность,
+за которую модель отвечает: по ней считается Brier. Доля случаев в выборке — это raw_frequency,
+в метрики она не идёт. Ключи point, p_up и intervals обязательны: забытое поле — ошибка, а не null.
+Прежний ответ {point, p_up, intervals} с числами читается как раньше.
 """
 
 from __future__ import annotations
@@ -34,10 +40,13 @@ from mvlab.contracts import (
     Interval,
     Observation,
     PredictorFactory,
+    RawFrequency,
     Snapshot,
     TrainingExample,
     Version,
 )
+
+_NUMBERS = ("point", "p_up", "intervals", "raw_frequency")
 
 
 class ExternalError(RuntimeError):
@@ -61,15 +70,22 @@ def decode_forecast(payload: Mapping[str, Any]) -> Forecast:
     if meta is not None and not isinstance(meta, dict):
         raise ExternalError("meta предиктора — не объект")
     if payload.get("abstain_reason") is not None:
-        if any(payload.get(k) is not None for k in ("point", "p_up", "intervals")):
+        if any(payload.get(k) is not None for k in _NUMBERS):
             raise ExternalError("предиктор прислал и отказ, и числа")
         return Forecast.abstain(str(payload["abstain_reason"]), meta)
     try:
-        intervals = tuple(
-            Interval(float(i["level"]), float(i["low"]), float(i["high"]))
-            for i in payload["intervals"]
+        point, p_up, intervals = payload["point"], payload["p_up"], payload["intervals"]
+        raw = payload.get("raw_frequency")
+        return Forecast(
+            None if point is None else float(point),
+            None if p_up is None else float(p_up),
+            tuple(
+                Interval(float(i["level"]), float(i["low"]), float(i["high"]))
+                for i in intervals or ()
+            ),
+            meta=meta,
+            raw_frequency=None if raw is None else RawFrequency(float(raw["share"]), int(raw["n"])),
         )
-        return Forecast(float(payload["point"]), float(payload["p_up"]), intervals, meta=meta)
     except (KeyError, TypeError, ValueError) as error:
         raise ExternalError(f"некорректный ответ предиктора: {error!r}") from error
 

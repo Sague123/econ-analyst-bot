@@ -16,7 +16,13 @@ from mvlab.contracts import Forecast
 from mvlab.engine import Row
 from mvlab.metrics import abs_error, brier
 
-METRICS: dict[str, Callable[[Forecast, float], float]] = {"mae": abs_error, "brier": brier}
+METRICS: dict[str, Callable[[Forecast, float], float | None]] = {"mae": abs_error, "brier": brier}
+
+
+MISSING_PART = {
+    "mae": "модель не даёт точечного прогноза",
+    "brier": "модель не даёт откалиброванной вероятности: сырая частота по Brier не оценивается",
+}
 
 
 def bootstrap_size(config: EvalConfig, comparisons: int) -> int:
@@ -40,10 +46,19 @@ def compare(
     result: dict[str, Any] = {"n": len(common)}
     if not common:
         return result
-    times = [r.as_of for r in common]
     for metric, loss in METRICS.items():
-        ours = [loss(r.forecasts[candidate], r.target) for r in common]
-        theirs = [loss(r.forecasts[reference], r.target) for r in common]
+        # Точка входит, только если метрика есть у обоих: без вероятности нет и Brier.
+        pairs = [
+            (r.as_of, a, b)
+            for r in common
+            if (a := loss(r.forecasts[candidate], r.target)) is not None
+            and (b := loss(r.forecasts[reference], r.target)) is not None
+        ]
+        if not pairs:
+            continue
+        times = [p[0] for p in pairs]
+        ours = [p[1] for p in pairs]
+        theirs = [p[2] for p in pairs]
         rng = stats.seeded(config.seed, key, candidate, reference, metric)
         estimate = stats.estimate_mean(
             [b - a for a, b in zip(ours, theirs, strict=True)],
@@ -99,6 +114,8 @@ def judge(
                     "проверьте данные и модель на утечку",
                 )
     model = judged["model"]
+    if model.get("n") and metric not in model:
+        return verdict("not_applicable", MISSING_PART[metric])
     if model["n_effective"] < config.min_effective_n:
         return verdict(
             "insufficient_data",

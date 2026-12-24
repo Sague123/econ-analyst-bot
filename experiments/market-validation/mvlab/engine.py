@@ -20,6 +20,10 @@ class Row:
     forecasts: Mapping[str, Forecast]
     label_known_at: datetime | None = None
     fold_cutoff: datetime | None = None
+    base_at: datetime | None = None  # закрытие, от которого отсчитан исход
+    outcome_at: datetime | None = None
+    evidence: str = ""
+    context_regime: str | None = None
 
 
 def close(model: Predictor) -> None:
@@ -41,7 +45,10 @@ def forecast_fold(
 
 
 def run_folds(
-    folds: Sequence[Fold], factories: Mapping[str, PredictorFactory], seed: int
+    folds: Sequence[Fold],
+    factories: Mapping[str, PredictorFactory],
+    seed: int,
+    context_regime: str | None = None,
 ) -> list[Row]:
     rows: list[Row] = []
     for fold in folds:
@@ -58,6 +65,10 @@ def run_folds(
                 {name: forecasts[i] for name, forecasts in by_model.items()},
                 sample.label_known_at,
                 fold.cutoff,
+                sample.snapshot.history[-1].observed_at,
+                sample.outcome_at,
+                sample.evidence,
+                regimes.context_label(sample.snapshot, context_regime),
             )
             for i, sample in enumerate(fold.test)
         )

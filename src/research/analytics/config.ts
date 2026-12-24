@@ -15,7 +15,13 @@ export interface RegimeConfig {
 export interface AnalogConfig {
   /** Ключи признаков, по которым считается расстояние. */
   readonly features: readonly string[];
+  /** Горизонт исхода в календарных днях; не действует, если задан horizonSessions. */
   readonly horizonDays: number;
+  /**
+   * Горизонт в сессиях календаря цели: ровно столько закрытий после опорного. Окна аналогов
+   * тогда разводятся по сессиям, и minSeparationDays не используется.
+   */
+  readonly horizonSessions?: number;
   /** Минимум календарных дней между эпизодами и до текущего момента; не меньше горизонта. */
   readonly minSeparationDays: number;
   readonly minAnalogs: number;
@@ -117,6 +123,7 @@ export function resolveConfig(overrides: AnalyticsConfigOverrides = {}): Analyti
   check(a.features.length > 0 && new Set(a.features).size === a.features.length, "analogs.features: нужен непустой список без повторов");
   int("analogs.horizonDays", 1, a.horizonDays);
   int("analogs.minSeparationDays (не меньше горизонта, иначе исходы перекроются)", a.horizonDays, a.minSeparationDays);
+  if (a.horizonSessions !== undefined) int("analogs.horizonSessions", 1, a.horizonSessions);
   int("analogs.minAnalogs", 1, a.minAnalogs);
   int("analogs.maxAnalogs", a.minAnalogs, a.maxAnalogs);
   int("analogs.minScalingSample", 2, a.minScalingSample);

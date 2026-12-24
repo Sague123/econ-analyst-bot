@@ -57,8 +57,13 @@ export const vintageKind = (basis: AvailableBasis): VintageKind => (basis === "d
 export interface ResearchVersion {
   readonly ref: string;
   readonly date: IsoDate;
-  /** Фактическое закрытие периода по календарю: periodEnd снимка, а не его observationAt (открытие). */
+  /**
+   * Ряд сессий — фактическое закрытие по календарю (periodEnd снимка). Недели, месяцы и нерегулярные
+   * ряды контекста — начало периода: их оценка может выйти раньше его конца, и так момент,
+   * к которому она относится, не приходится сдвигать.
+   */
   readonly observationAt: Date;
+  readonly periodEnd: Date;
   readonly availableAt: Date;
   readonly receivedAt: Date;
   readonly basis: AvailableBasis;
@@ -157,9 +162,10 @@ function toSeries(s: SeriesSnapshot, role: ResearchSeries["role"]): ResearchSeri
   }
   entries.sort((a, b) => (a.point.date < b.point.date ? -1 : a.point.date > b.point.date ? 1 : a.point.availableAt.getTime() - b.point.availableAt.getTime()));
 
+  const byPeriod = role === "context" && s.series.frequency !== "session";
   let order = 0;
   const versions = entries.map(({ point, value, volume }, i): ResearchVersion => {
-    if (point.availableAt < point.periodEnd) {
+    if (!byPeriod && point.availableAt < point.periodEnd) {
       // Ни ядро, ни стенд не различают оценку до закрытия, а сдвинуть availableAt значило бы его подменить.
       throw new ResearchDataError("early_estimate", `${point.ref}: оценка вышла ${point.availableAt.toISOString()}, до конца периода ${point.periodEnd.toISOString()}`);
     }
@@ -167,7 +173,8 @@ function toSeries(s: SeriesSnapshot, role: ResearchSeries["role"]): ResearchSeri
     return {
       ref: point.ref,
       date: point.date,
-      observationAt: point.periodEnd,
+      observationAt: byPeriod ? point.observationAt : point.periodEnd,
+      periodEnd: point.periodEnd,
       availableAt: point.availableAt,
       receivedAt: point.receivedAt,
       basis: point.availableBasis,
@@ -220,12 +227,42 @@ export function toAnalyticsInput(dataset: ResearchDataset, targetId: string, asO
   };
 }
 
+export interface KnownValue {
+  readonly ref: string;
+  readonly period: IsoDate;
+  readonly value: number;
+  readonly availableAt: Date;
+  readonly basis: AvailableBasis;
+  /** Оценка опубликована до конца своего периода. */
+  readonly early: boolean;
+  /** Сколько версий этого периода было известно к моменту: больше одной — значение пересматривали. */
+  readonly versions: number;
+}
+
+/**
+ * Последнее значение ряда, известное на момент: самый поздний период, у которого тогда было
+ * значение, в тогдашней версии. Для месячных рядов это единственный честный способ «протянуть»
+ * значение на дни: возраст и ссылка остаются видны, сам ряд дневным не становится.
+ */
+export function latestKnown(s: ResearchSeries, at: Date): KnownValue | null {
+  const byDate = new Map<IsoDate, ResearchVersion[]>();
+  for (const v of s.versions) if (v.availableAt <= at) byDate.set(v.date, [...(byDate.get(v.date) ?? []), v]);
+  for (const [period, known] of [...byDate].reverse()) {
+    const v = known.at(-1)!;
+    if (v.value === null) continue;
+    return { ref: v.ref, period, value: v.value, availableAt: v.availableAt, basis: v.basis, early: v.availableAt < v.periodEnd, versions: known.length };
+  }
+  return null;
+}
+
 export interface Provenance {
   readonly periods: number;
   readonly versions: number;
   readonly recorded: { readonly source: number; readonly received: number };
   readonly reconstructed: number;
   readonly withdrawals: number;
+  /** Оценки, вышедшие до конца своего периода. */
+  readonly early: number;
   readonly firstDate: IsoDate | null;
   readonly lastDate: IsoDate | null;
 }
@@ -239,6 +276,7 @@ export function provenanceOf(s: ResearchSeries): Provenance {
     recorded: { source: count("source"), received: count("received") },
     reconstructed: count("derived"),
     withdrawals: s.versions.filter((v) => v.value === null).length,
+    early: s.versions.filter((v) => v.availableAt < v.periodEnd).length,
     firstDate: s.versions[0]?.date ?? null,
     lastDate: s.versions.at(-1)?.date ?? null,
   };

@@ -9,6 +9,7 @@ STATUS = {
     "preliminary_dev_only": "предварительно (только разработка)",
     "not_proven": "прогнозная способность не доказана",
     "insufficient_data": "мало данных",
+    "not_applicable": "не оценивается",
     "holdout_reused": "holdout использован повторно — не доказательство",
     "suspect_leakage": "подозрение на утечку",
     "invalid_leakage": "утечка: результат недействителен",
@@ -40,6 +41,8 @@ def _models(stage: dict[str, Any]) -> list[str]:
                 str(m["n_effective"]),
                 _pct(m["abstain_rate"]),
                 _num(m.get("mae")),
+                _pct(m.get("direction")),
+                _pct(m.get("share_up")),
                 _num(m.get("brier")),
                 _num(m.get("calibration", {}).get("ece"), 3),
                 *[_pct(coverage.get(level, {}).get("mean")) for level in ("0.5", "0.8", "0.9")],
@@ -52,6 +55,8 @@ def _models(stage: dict[str, Any]) -> list[str]:
             "n эфф.",
             "отказы",
             "MAE",
+            "верный знак",
+            "доля роста",
             "Brier",
             "ECE",
             "покр. 50",
@@ -84,16 +89,89 @@ def _regimes(stage: dict[str, Any], model: str) -> list[str]:
             str(c["n_total"]),
             str(c["n_effective"]),
             _num(c.get("mae")),
+            _pct(c.get("direction")),
             _num(c.get("brier")),
             _pct(c.get("coverage_0.8")),
         ]
         for name, c in stage["models"][model].get("regimes", {}).items()
     ]
-    return _table(["режим", "n", "n эфф.", "MAE", "Brier", "покр. 80"], rows)
+    return _table(["режим", "n", "n эфф.", "MAE", "верный знак", "Brier", "покр. 80"], rows)
+
+
+def _matched(stage: dict[str, Any]) -> list[str]:
+    lines = []
+    for candidate, cell in stage["matched"].items():
+        lines += [
+            f"#### {candidate}: все модели на одних точках",
+            "",
+            f"Точек, где не отказалась ни одна модель: {cell['n']} (n эфф. {cell['n_effective']}).",
+            "",
+        ]
+        rows = [
+            [name, _num(m.get("mae")), _pct(m.get("direction")), _num(m.get("brier"))]
+            for name, m in cell["models"].items()
+        ]
+        if rows:
+            lines += _table(["модель", "MAE", "верный знак", "Brier"], rows)
+    return lines
+
+
+def _stability(stage: dict[str, Any], candidate: str) -> list[str]:
+    cell = stage["stability"][candidate]
+    rows = [
+        [name if kind != "context" else f"ряд контекста: {name}", str(c["n"]), _pct(c["skill"])]
+        for kind in ("regime", "context", "year")
+        for name, c in cell[kind].items()
+    ]
+    if not rows:
+        return ["Общих точек с эталоном нет.", ""]
+    return [
+        f"Выигрыш по MAE у {cell['reference']}: положителен в {cell['regime_positive']} из "
+        f"{len(cell['regime'])} режимов и в {cell['year_positive']} из {len(cell['year'])} лет.",
+        "",
+        *_table(["режим или год", "n", "выигрыш MAE"], rows),
+    ]
+
+
+def _simulation(cell: dict[str, Any] | None) -> list[str]:
+    if cell is None:
+        return []
+    return [
+        "#### Учебная симуляция издержек",
+        "",
+        f"Не стратегия и не обещание доходности. {cell['period'][0][:10]} — "
+        f"{cell['period'][1][:10]}, сделки на следующем закрытии, "
+        f"{cell['cost_bps_per_side']:g} б.п. за сторону, удержание {cell['hold_sessions']} сессий, "
+        "только покупка.",
+        "",
+        *_table(
+            ["правило", "итог", "макс. просадка", "средняя позиция", "сделок", "издержки"],
+            [
+                [
+                    name,
+                    _pct(s["total_return"]),
+                    _pct(s["max_drawdown"]),
+                    _pct(s["average_position"]),
+                    str(s["trades"]),
+                    _pct(s["costs_paid"]),
+                ]
+                for name, s in cell["strategies"].items()
+            ],
+        ),
+    ]
 
 
 def _calibration(stage: dict[str, Any], model: str) -> list[str]:
     bins = stage["models"][model].get("calibration", {}).get("bins", [])
+    if not bins:
+        raw = stage["models"][model].get("raw_frequency")
+        note = (
+            f" Сырая частота роста (не вероятность): в среднем {_pct(raw['mean_share'])}, "
+            f"наименьшая выборка {raw['min_sample']}."
+            if raw
+            else ""
+        )
+        return [f"Вероятности модель не даёт, калибровать нечего.{note}", ""]
     rows = [
         [
             f"{b['bin'][0]:.1f}–{b['bin'][1]:.1f}",
@@ -106,13 +184,35 @@ def _calibration(stage: dict[str, Any], model: str) -> list[str]:
     return _table(["p роста", "n", "средний прогноз", "факт. доля роста"], rows)
 
 
+def _horizon(config: dict[str, Any]) -> str:
+    sessions = config.get("horizon_sessions")
+    return f"{config['horizon_days']} дней" if sessions is None else f"{sessions} сессий"
+
+
+EVIDENCE = {
+    "synthetic": "синтетика",
+    "reconstructed": "восстановлено расчётом",
+    "recorded": "записано в момент публикации или получения",
+}
+
+
+def _evidence(counts: dict[str, int]) -> str:
+    return ", ".join(f"{EVIDENCE[k]}: {n}" for k, n in counts.items()) or "нет"
+
+
 def render(report: dict[str, Any]) -> str:
     data, run, multiplicity = report["data"], report["run"], report["multiplicity"]
-    lines = ["# Проверка недельных прогнозов", ""]
+    lines = [f"# Проверка прогнозов: горизонт {_horizon(report['config'])}", ""]
     if data["kind"] == "synthetic":
         lines += [
             "> **СИНТЕТИЧЕСКИЕ ДАННЫЕ.** Отчёт проверяет работу стенда "
             "и ничего не говорит о рынке.",
+            "",
+        ]
+    elif not any("recorded" in s["evidence"] for s in data["series"].values()):
+        lines += [
+            "> **ВОССТАНОВЛЕННАЯ ИСТОРИЯ.** Моменты публикации посчитаны по правилу, а прежние "
+            "версии значений неизвестны. Это не проверка на записанных данных.",
             "",
         ]
     lines += ["## Вердикты", ""]
@@ -159,12 +259,16 @@ def render(report: dict[str, Any]) -> str:
                 "",
                 f"Период: {stage['period'][0][:10]} — {stage['period'][1][:10]}, "
                 f"фолдов: {stage['folds']}.",
+                f"Точек по происхождению цен — {_evidence(stage['evidence'])}.",
                 "",
                 *_models(stage),
                 *_comparisons(stage),
+                *_matched(stage),
+                *_simulation(stage["simulation"]),
             ]
             for candidate in stage["comparisons"]:
                 lines += [f"#### {candidate}: режимы", "", *_regimes(stage, candidate)]
+                lines += [f"#### {candidate}: устойчивость", "", *_stability(stage, candidate)]
                 lines += [f"#### {candidate}: калибровка", "", *_calibration(stage, candidate)]
 
     lines += [

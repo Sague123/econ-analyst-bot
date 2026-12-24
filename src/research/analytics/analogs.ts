@@ -18,6 +18,8 @@ import {
 
 interface Episode {
   readonly t: number;
+  /** Номер опорной сессии в календаре цели. */
+  readonly from: number;
   readonly features: readonly number[];
   /** Считается только для отобранных: это самая дорогая часть. */
   readonly regime: () => RegimeLabel | null;
@@ -33,7 +35,7 @@ export function searchAnalogs(panel: Panel, cfg: AnalyticsConfig, current: Marke
 
   const reasons: Refusal[] = [];
   const refuse = (code: RefusalCode, detail: string) => void reasons.push({ code, detail });
-  const base = { targetId: current.targetId, asOf: current.asOf, horizonDays: a.horizonDays, current, predictiveValue: "not_established" } as const;
+  const base = { targetId: current.targetId, asOf: current.asOf, horizonDays: a.horizonDays, ...(a.horizonSessions === undefined ? {} : { horizonSessions: a.horizonSessions }), current, predictiveValue: "not_established" } as const;
   const coverage = (withinMaxDistance = 0, selected: readonly Analog[] = []): AnalogCoverage => ({
     episodes,
     eligible: eligible.length,
@@ -80,9 +82,11 @@ export function searchAnalogs(panel: Panel, cfg: AnalyticsConfig, current: Marke
     .filter((c) => c.distance <= a.maxDistance)
     .sort((x, y) => x.distance - y.distance || x.e.t - y.e.t);
   const picked: typeof near = [];
+  const apart = (x: Episode, y: Episode) =>
+    a.horizonSessions === undefined ? Math.abs(x.t - y.t) >= a.minSeparationDays * DAY_MS : Math.abs(x.from - y.from) >= a.horizonSessions;
   for (const c of near) {
     if (picked.length === a.maxAnalogs) break;
-    if (picked.every((p) => Math.abs(p.e.t - c.e.t) >= a.minSeparationDays * DAY_MS)) picked.push(c);
+    if (picked.every((p) => apart(p.e, c.e))) picked.push(c);
   }
   const byKey = (xs: readonly number[]) => Object.fromEntries(keys.map((k, f) => [k, xs[f]!]));
   const analogs = picked.map(({ e, diff, distance }): Analog => {
@@ -131,7 +135,8 @@ function matchShare(selected: readonly Analog[], current: MarketSnapshot): numbe
  * На одну сессию — один эпизод, иначе пятница считалась бы трижды за выходные.
  */
 function collectEpisodes(panel: Panel, cfg: AnalyticsConfig) {
-  const { features: keys, horizonDays, minSeparationDays } = cfg.analogs;
+  const { features: keys, horizonDays, horizonSessions } = cfg.analogs;
+  const minSeparationDays = horizonSessions === undefined ? cfg.analogs.minSeparationDays : 1;
   const plan = featurePlan(cfg);
   const compute = keys.map((k) => {
     const f = plan.get(k);
@@ -150,9 +155,11 @@ function collectEpisodes(panel: Panel, cfg: AnalyticsConfig) {
   for (let n = Math.floor((panel.asOf - firstClose) / DAY_MS); n >= minSeparationDays; n--) {
     const t = panel.asOf - n * DAY_MS;
     if (t < earliest) continue;
-    if (t + horizonDays * DAY_MS > outcomesKnownBy) break;
+    if (horizonSessions === undefined && t + horizonDays * DAY_MS > outcomesKnownBy) break;
     const from = lastClosedSession(calendar, t);
     if (from === previous) continue;
+    // Закрытие исхода не позже outcomesKnownBy ≤ asOf, поэтому и до текущей ситуации не меньше горизонта.
+    if (horizonSessions !== undefined && (calendar.sessions[from + horizonSessions]?.closeAt.getTime() ?? Infinity) > outcomesKnownBy) break;
     previous = from;
     episodes++;
 
@@ -163,7 +170,7 @@ function collectEpisodes(panel: Panel, cfg: AnalyticsConfig) {
       continue;
     }
     // t + горизонт ≤ outcomesKnownBy, но самой цены закрытия к этому моменту может ещё не быть.
-    const to = lastClosedSession(calendar, t + horizonDays * DAY_MS);
+    const to = horizonSessions === undefined ? lastClosedSession(calendar, t + horizonDays * DAY_MS) : from + horizonSessions;
     if (to === from) {
       excluded.no_session_in_horizon++;
       continue;
@@ -176,6 +183,7 @@ function collectEpisodes(panel: Panel, cfg: AnalyticsConfig) {
     }
     eligible.push({
       t,
+      from,
       features,
       regime: () => classifyRegime(ctx).label,
       outcome: outcome.value,

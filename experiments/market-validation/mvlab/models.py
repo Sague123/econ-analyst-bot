@@ -177,12 +177,48 @@ class PriceRidge:
         )
 
 
+class SignMomentum:
+    """Простой momentum: исходы обучения делятся по знаку хода за 20 сессий.
+
+    Прогноз — медиана, доля роста и квантили той половины, в которой рынок сейчас.
+    """
+
+    name = "momentum"
+    version = "1"
+    params: Mapping[str, object] = {"window_sessions": 20}
+    _WINDOW = FEATURE_NAMES.index("ret_20")
+
+    def fit(self, train: Sequence[TrainingExample]) -> None:
+        self._sides: dict[bool, list[float]] = {True: [], False: []}
+        for e in train:
+            features = price_features(e.snapshot.history)
+            if features is not None:
+                self._sides[features[self._WINDOW] > 0].append(e.target)
+        for side in self._sides.values():
+            side.sort()
+
+    def predict(self, snapshot: Snapshot) -> Forecast:
+        features = price_features(snapshot.history)
+        if features is None:
+            return Forecast.abstain("insufficient_history")
+        side = self._sides[features[self._WINDOW] > 0]
+        if len(side) < 20:  # при меньшем числе крайний квантиль лежит за последним наблюдением
+            return Forecast.abstain("insufficient_training")
+        return Forecast(
+            statistics.median(side),
+            smoothed_share(sum(1 for y in side if y > 0), len(side)),
+            central_intervals(side),
+        )
+
+
 NAIVE_BASELINES = ("zero", "historical_median", "unconditional")
 SIMPLE_PRICE_MODEL = "price_ridge"
+MOMENTUM = "momentum"  # ещё один эталон для внешних моделей; сам на преимущество не проверяется
 
 BASELINES: dict[str, PredictorFactory] = {
     "zero": lambda _seed: ZeroChange(),
     "historical_median": lambda _seed: HistoricalMedian(),
     "unconditional": lambda _seed: UnconditionalMean(),
+    "momentum": lambda _seed: SignMomentum(),
     "price_ridge": lambda _seed: PriceRidge(),
 }

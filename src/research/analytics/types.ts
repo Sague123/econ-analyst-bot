@@ -179,6 +179,8 @@ interface AnalogResultBase {
   readonly targetId: string;
   readonly asOf: Date;
   readonly horizonDays: number;
+  /** Задан — исходы посчитаны в сессиях, horizonDays не действует. */
+  readonly horizonSessions?: number;
   readonly current: MarketSnapshot;
   readonly coverage: AnalogCoverage;
   /** Модуль описывает прошлое; прогнозная ценность не проверялась. */

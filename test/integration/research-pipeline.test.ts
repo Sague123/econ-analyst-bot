@@ -5,7 +5,9 @@ import type { Pool } from "../../src/common/db.js";
 import { readSnapshot, SeriesLoader, type ObservationSnapshot } from "../../src/marketdata/index.js";
 import { computeSnapshot, findAnalogs } from "../../src/research/analytics/index.js";
 import {
+  latestKnown,
   loadDataset,
+  provenanceOf,
   REQUIRED_QUANTILES,
   runLab,
   toAnalyticsInput,
@@ -128,7 +130,8 @@ describe("gate: значение → отзыв → возврат", () => {
       const views = await labViews(dir, id, moments);
       for (const [i, asOf] of moments.entries()) {
         const s = (await readSnapshot(pool, { seriesIds: [id], from: FROM, asOf, receivedBy: END, allowSynthetic: true }, world.clock)).series[0]!;
-        const values = s.kind === "candle" ? s.points.map((p) => [pyInstant(p.periodEnd), Number(p.close)]) : s.points.map((p) => [pyInstant(p.periodEnd), Number(p.value)]);
+        // Месячный ряд контекста отмечен началом периода, ряды сессий — закрытием.
+        const values = s.kind === "candle" ? s.points.map((p) => [pyInstant(p.periodEnd), Number(p.close)]) : s.points.map((p) => [pyInstant(id === CPI ? p.observationAt : p.periodEnd), Number(p.value)]);
         expect(views[i]!.values, `${id} ${asOf.toISOString()}`).toEqual(Object.fromEntries(values));
       }
     }
@@ -189,7 +192,7 @@ describe("календари, задержки и разреженность", (
 
   it("задержанная публикация CPI видна только с фактического момента выхода", async () => {
     const views = await labViews(path.join(tmp, "gate"), CPI, [new Date(CPI_DELAYED.availableAt.getTime() - 1), CPI_DELAYED.availableAt]);
-    const key = pyInstant(at("2026-02-01T00:00:00Z"));
+    const key = pyInstant(at(`${CPI_DELAYED.date}T00:00:00Z`));
     expect(key in views[0]!.values).toBe(false);
     expect(key in views[1]!.values).toBe(true);
   });
@@ -201,11 +204,23 @@ describe("календари, задержки и разреженность", (
     expect(pyInstant(at("2026-02-11T00:00:00Z")) in view!.values).toBe(false);
   });
 
-  it("оценка раньше конца периода — ошибка адаптера, а не сдвиг availableAt", async () => {
+  it("ранняя оценка месячного ряда доходит до стенда со своим моментом, цена раньше закрытия — ошибка", async () => {
     const date = "2026-06-01";
     const loader = new SeriesLoader({ pool, log: silentLog, clock: world.clock });
-    const early = at("2026-06-01T10:00:00Z");
+    const early = at("2026-06-20T12:00:00Z");
+    world.clock.t = Math.max(world.clock.t, at("2026-06-25T00:00:00Z").getTime());
     await loader.reload(CPI, new FakeAdapter([observation(date, "2.0", early)]), { from: date, to: date });
+    const now = await load(new Date(world.clock.t));
+    const cpi = now.series.find((s) => s.id === CPI)!;
+    expect(latestKnown(cpi, at("2026-06-20T11:59:59Z"))!.period < date).toBe(true);
+    expect(latestKnown(cpi, early)).toMatchObject({ period: date, value: 2, early: true, availableAt: early });
+    expect(provenanceOf(cpi).early).toBe(1);
+    await writeDataset(path.join(tmp, "early"), now, {});
+    const [before, after] = await labViews(path.join(tmp, "early"), CPI, [new Date(early.getTime() - 1000), early]);
+    const key = pyInstant(at("2026-06-01T00:00:00Z"));
+    expect([key in before!.values, after!.values[key]]).toEqual([false, 2]);
+
+    await loader.reload(YIELD, new FakeAdapter([observation("2026-06-24", "4.0", at("2026-06-24T15:00:00Z"))]), { from: "2026-06-24", to: "2026-06-24" });
     await expect(load(new Date(world.clock.t))).rejects.toMatchObject({ code: "early_estimate" });
     expect(await load(END)).toEqual(full);
   });
@@ -218,7 +233,7 @@ interface LabForecast {
   fold_cutoff: string;
   target: number;
   label_known_at: string;
-  forecasts: Record<string, { point?: number; p_up?: number; abstain_reason?: string; meta?: Record<string, unknown> }>;
+  forecasts: Record<string, { point?: number; p_up?: number | null; raw_frequency?: object; abstain_reason?: string; meta?: Record<string, unknown> }>;
 }
 
 describe("мост и стенд", () => {
@@ -312,7 +327,7 @@ describe("мост и стенд", () => {
   it("версии, моменты и ссылки сохраняются вместе с прогнозом", () => {
     const { params, version } = first.report.models.ts_analogs;
     expect(params).toMatchObject({ dataset_as_of: END.toISOString(), dataset_received_by: END.toISOString() });
-    expect(version).toBe(`1+${params.config_sha256.slice(0, 12)}`);
+    expect(version).toBe(`2+${params.config_sha256.slice(0, 12)}`);
     for (const r of first.rows) {
       const { meta } = r.forecasts.ts_analogs!;
       expect(meta).toMatchObject({ as_of: new Date(r.as_of).toISOString(), received_by: END.toISOString(), config_sha256: params.config_sha256 });

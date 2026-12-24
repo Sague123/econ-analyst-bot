@@ -5,6 +5,7 @@ from __future__ import annotations
 import bisect
 import csv
 import hashlib
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,11 +16,30 @@ from mvlab.contracts import LeakageError, Observation, Version, Withdrawal
 COLUMNS = ("series_id", "observed_at", "available_at", "value", "volume", "source", "revision")
 REQUIRED = ("series_id", "observed_at", "available_at", "value", "source")
 SYNTHETIC_SOURCE = "SYNTHETIC"
+# От худшего к лучшему. Источник без пометки считается восстановленным: доказательств у нас нет.
+EVIDENCE = ("synthetic", "reconstructed", "recorded")
 WITHDRAWN = "withdrawn"  # в колонке value; пустая ячейка по-прежнему ошибка
 
 
 class DataError(ValueError):
     pass
+
+
+def evidence(sources: Iterable[str]) -> str:
+    """Класс набора цен — по худшей из них.
+
+    synthetic — придумано; reconstructed — момент публикации посчитан по правилу;
+    recorded — момент назвал источник или это время, когда значение получили мы.
+    """
+    grades = {
+        "synthetic"
+        if s.upper().startswith(SYNTHETIC_SOURCE)
+        else "recorded"
+        if s.endswith(":recorded")
+        else "reconstructed"
+        for s in sources
+    }
+    return min(grades, key=EVIDENCE.index) if grades else "reconstructed"
 
 
 def parse_instant(text: str) -> datetime:
@@ -117,6 +137,14 @@ class Dataset:
                     "first_observed_at": min(o.observed_at for o in rows).isoformat(),
                     "last_observed_at": max(o.observed_at for o in rows).isoformat(),
                     "sources": sorted({o.source for o in rows}),
+                    "evidence": dict(
+                        sorted(
+                            Counter(
+                                evidence((o.source,))
+                                for o in (*rows, *self.withdrawals.get(series_id, ()))
+                            ).items()
+                        )
+                    ),
                     "revised_rows": sum(1 for o in rows if o.revision > 0),
                     "withdrawals": len(self.withdrawals.get(series_id, ())),
                     "outcomes_by_calendar": series_id in self.sessions,
