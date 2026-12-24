@@ -50,6 +50,28 @@ class Observation:
 
 
 @dataclass(frozen=True)
+class Withdrawal:
+    """Источник отозвал значение: с available_at и до следующей ревизии его нет. Это не ноль."""
+
+    series_id: str
+    observed_at: datetime
+    available_at: datetime
+    source: str
+    revision: int
+
+    def __post_init__(self) -> None:
+        require_aware(self.observed_at, "observed_at")
+        require_aware(self.available_at, "available_at")
+        if self.available_at < self.observed_at:
+            raise LeakageError(
+                f"{self.series_id} {self.observed_at.isoformat()}: available_at раньше observed_at"
+            )
+
+
+Version = Observation | Withdrawal
+
+
+@dataclass(frozen=True)
 class Snapshot:
     """Всё, что было известно об инструменте на момент as_of. Больше предиктор не получает."""
 
@@ -57,6 +79,9 @@ class Snapshot:
     as_of: datetime
     history: tuple[Observation, ...]  # по возрастанию observed_at
     context: Mapping[str, tuple[Observation, ...]] = field(default_factory=dict)
+    # Остальные версии, известные к as_of: заменённые значения и отзывы. Нужны моделям,
+    # которые сами ходят по прошлым датам и на каждую должны видеть тогдашнее значение.
+    vintages: tuple[Version, ...] = ()
 
     def __post_init__(self) -> None:
         require_aware(self.as_of, "as_of")
@@ -72,6 +97,12 @@ class Snapshot:
                 if previous is not None and obs.observed_at <= previous:
                     raise ValueError(f"{obs.series_id}: снимок не упорядочен по observed_at")
                 previous = obs.observed_at
+        for version in self.vintages:
+            if version.available_at > self.as_of:
+                raise LeakageError(
+                    f"{version.series_id}: версия с available_at "
+                    f"{version.available_at.isoformat()} в снимке на {self.as_of.isoformat()}"
+                )
 
 
 @dataclass(frozen=True)
@@ -96,10 +127,11 @@ class Forecast:
     p_up: float | None  # вероятность доходности строго больше нуля
     intervals: tuple[Interval, ...] = ()
     abstain_reason: str | None = None
+    meta: Mapping[str, object] | None = None  # основания прогноза: ссылки, версии, причины отказа
 
     @classmethod
-    def abstain(cls, reason: str) -> Forecast:
-        return cls(point=None, p_up=None, abstain_reason=reason)
+    def abstain(cls, reason: str, meta: Mapping[str, object] | None = None) -> Forecast:
+        return cls(point=None, p_up=None, abstain_reason=reason, meta=meta)
 
     @property
     def abstained(self) -> bool:

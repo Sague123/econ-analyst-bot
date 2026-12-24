@@ -15,7 +15,8 @@ export interface Observation {
   readonly observationAt: Date;
   /** Когда это значение стало публично доступно. Не время загрузки в нашу базу. */
   readonly availableAt: Date;
-  readonly close: number;
+  /** null — источник отозвал значение: с availableAt и до следующей версии цены за сессию нет. */
+  readonly close: number | null;
   readonly volume?: number;
 }
 
@@ -44,6 +45,16 @@ export interface InstrumentSpec {
   readonly changeMode?: ChangeMode;
 }
 
+/**
+ * Какие прошлые эпизоды годятся в аналоги. Нужно проверочному стенду: там модель учится только
+ * на исходах, известных до начала теста, а без окна поиск взял бы и исходы внутри теста.
+ */
+export interface EpisodeWindow {
+  readonly from: Date;
+  /** Исход эпизода завершён и опубликован не позже; его цены — в версии на этот момент. */
+  readonly outcomesKnownBy: Date;
+}
+
 export interface AnalyticsInput {
   readonly targetId: string;
   readonly asOf: Date;
@@ -52,6 +63,8 @@ export interface AnalyticsInput {
   readonly calendar: TradingCalendar;
   /** Отличия отдельных инструментов: свой календарь, ставка вместо цены. */
   readonly instruments?: Readonly<Record<string, InstrumentSpec>>;
+  /** Без него годятся все эпизоды, исход которых известен к asOf. */
+  readonly episodes?: EpisodeWindow;
 }
 
 export type UnavailableReason =

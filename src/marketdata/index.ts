@@ -12,6 +12,7 @@ export {
   type MissingPeriod,
   type ObservationPoint,
   type ObservationSnapshot,
+  type PointBase,
   type SeriesSnapshot,
   type SnapshotRequest,
 } from "./snapshot.js";

@@ -13,6 +13,7 @@
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "migrate": "tsx src/main.ts migrate",
+    "research:demo": "tsx scripts/research-demo.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {

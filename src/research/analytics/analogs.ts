@@ -19,7 +19,8 @@ import {
 interface Episode {
   readonly t: number;
   readonly features: readonly number[];
-  readonly regime: RegimeLabel | null;
+  /** Считается только для отобранных: это самая дорогая часть. */
+  readonly regime: () => RegimeLabel | null;
   readonly outcome: number;
   readonly outcomeFrom: string;
   readonly outcomeTo: string;
@@ -84,17 +85,20 @@ export function searchAnalogs(panel: Panel, cfg: AnalyticsConfig, current: Marke
     if (picked.every((p) => Math.abs(p.e.t - c.e.t) >= a.minSeparationDays * DAY_MS)) picked.push(c);
   }
   const byKey = (xs: readonly number[]) => Object.fromEntries(keys.map((k, f) => [k, xs[f]!]));
-  const analogs = picked.map(({ e, diff, distance }): Analog => ({
-    asOf: new Date(e.t),
-    outcomeFrom: e.outcomeFrom,
-    outcomeTo: e.outcomeTo,
-    outcome: e.outcome,
-    distance,
-    regime: e.regime,
-    sameRegime: e.regime !== null && e.regime === current.regime.label,
-    features: byKey(e.features),
-    differences: byKey(diff),
-  }));
+  const analogs = picked.map(({ e, diff, distance }): Analog => {
+    const regime = e.regime();
+    return {
+      asOf: new Date(e.t),
+      outcomeFrom: e.outcomeFrom,
+      outcomeTo: e.outcomeTo,
+      outcome: e.outcome,
+      distance,
+      regime,
+      sameRegime: regime !== null && regime === current.regime.label,
+      features: byKey(e.features),
+      differences: byKey(diff),
+    };
+  });
 
   // 4. Достаточно ли их и из того же ли они режима.
   const cov = coverage(near.length, analogs);
@@ -135,7 +139,8 @@ function collectEpisodes(panel: Panel, cfg: AnalyticsConfig) {
     return f;
   });
   const { calendar, mode } = panel.target;
-  const known = new SeriesView(panel.target, panel.asOf);
+  const { from: earliest, outcomesKnownBy } = panel.episodes;
+  const known = new SeriesView(panel.target, outcomesKnownBy);
   const excluded: Record<ExclusionReason, number> = { features_unavailable: 0, outcome_unavailable: 0, no_session_in_horizon: 0 };
   const eligible: Episode[] = [];
   let episodes = 0;
@@ -144,6 +149,8 @@ function collectEpisodes(panel: Panel, cfg: AnalyticsConfig) {
   let previous = -1;
   for (let n = Math.floor((panel.asOf - firstClose) / DAY_MS); n >= minSeparationDays; n--) {
     const t = panel.asOf - n * DAY_MS;
+    if (t < earliest) continue;
+    if (t + horizonDays * DAY_MS > outcomesKnownBy) break;
     const from = lastClosedSession(calendar, t);
     if (from === previous) continue;
     previous = from;
@@ -155,13 +162,13 @@ function collectEpisodes(panel: Panel, cfg: AnalyticsConfig) {
       excluded.features_unavailable++;
       continue;
     }
-    // t + горизонт ≤ asOf, но самой цены закрытия к asOf может ещё не быть.
+    // t + горизонт ≤ outcomesKnownBy, но самой цены закрытия к этому моменту может ещё не быть.
     const to = lastClosedSession(calendar, t + horizonDays * DAY_MS);
     if (to === from) {
       excluded.no_session_in_horizon++;
       continue;
     }
-    // Обе цены — в версии на asOf: иначе пересмотр ряда выглядел бы движением рынка.
+    // Обе цены — в одной версии, на asOf или на конец обучения: иначе пересмотр ряда выглядел бы движением рынка.
     const outcome = horizonChange(known.close(from), known.close(to), mode);
     if (outcome.value === null) {
       excluded.outcome_unavailable++;
@@ -170,7 +177,7 @@ function collectEpisodes(panel: Panel, cfg: AnalyticsConfig) {
     eligible.push({
       t,
       features,
-      regime: classifyRegime(ctx).label,
+      regime: () => classifyRegime(ctx).label,
       outcome: outcome.value,
       outcomeFrom: calendar.sessions[from]!.date,
       outcomeTo: calendar.sessions[to]!.date,

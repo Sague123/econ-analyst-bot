@@ -5,12 +5,17 @@
   fit     {observations: [...], examples: [...]}       -> {ok: true}
   predict {snapshot: {instrument, as_of, history, context}}
                                                        -> {point, p_up, intervals}
-                                                        или {abstain_reason}
+                                                        или {abstain_reason};
+                                                        meta? — основания, в журнал прогнозов
   close   {}                                           -> процесс завершается
 
 В fit снимки не дублируются: snapshot примера восстанавливается как наблюдения
 с available_at <= as_of, по каждому observed_at — старшая ревизия, не больше
 history_limit последних. Будущего относительно обучения в observations нет.
+
+Дополнение к версии 1 (старые предикторы его не заметят): поле vintages в fit и в snapshot —
+заменённые значения и отзывы, известные к тому времени; value: null — значение отозвано,
+и до следующей ревизии его нет. Если отзывов в данных нет, без поля можно обойтись.
 """
 
 from __future__ import annotations
@@ -31,6 +36,7 @@ from mvlab.contracts import (
     PredictorFactory,
     Snapshot,
     TrainingExample,
+    Version,
 )
 
 
@@ -38,27 +44,32 @@ class ExternalError(RuntimeError):
     pass
 
 
-def encode(obs: Observation) -> dict[str, Any]:
+def encode(obs: Version) -> dict[str, Any]:
     return {
         "series_id": obs.series_id,
         "observed_at": obs.observed_at.isoformat(),
         "available_at": obs.available_at.isoformat(),
-        "value": obs.value,
-        "volume": obs.volume,
+        "value": obs.value if isinstance(obs, Observation) else None,
+        "volume": obs.volume if isinstance(obs, Observation) else None,
         "source": obs.source,
         "revision": obs.revision,
     }
 
 
 def decode_forecast(payload: Mapping[str, Any]) -> Forecast:
+    meta = payload.get("meta")
+    if meta is not None and not isinstance(meta, dict):
+        raise ExternalError("meta предиктора — не объект")
     if payload.get("abstain_reason") is not None:
-        return Forecast.abstain(str(payload["abstain_reason"]))
+        if any(payload.get(k) is not None for k in ("point", "p_up", "intervals")):
+            raise ExternalError("предиктор прислал и отказ, и числа")
+        return Forecast.abstain(str(payload["abstain_reason"]), meta)
     try:
         intervals = tuple(
             Interval(float(i["level"]), float(i["low"]), float(i["high"]))
             for i in payload["intervals"]
         )
-        return Forecast(float(payload["point"]), float(payload["p_up"]), intervals)
+        return Forecast(float(payload["point"]), float(payload["p_up"]), intervals, meta=meta)
     except (KeyError, TypeError, ValueError) as error:
         raise ExternalError(f"некорректный ответ предиктора: {error!r}") from error
 
@@ -123,16 +134,21 @@ class SubprocessPredictor:
         return reply
 
     def fit(self, train: Sequence[TrainingExample]) -> None:
-        unique = {
-            (o.series_id, o.observed_at, o.revision): o
+        # Соседние снимки делят одни и те же объекты: сначала дешёвый отсев по id, потом по ключу.
+        shown: dict[int, Version] = {
+            id(o): o
             for e in train
             for series in (e.snapshot.history, *e.snapshot.context.values())
             for o in series
         }
+        earlier = {id(v): v for e in train for v in e.snapshot.vintages}
+        unique = {(o.series_id, o.observed_at, o.revision): o for o in shown.values()}
+        superseded = {(v.series_id, v.observed_at, v.revision): v for v in earlier.values()}
         self._call(
             {
                 "type": "fit",
                 "observations": [encode(unique[k]) for k in sorted(unique)],
+                "vintages": [encode(superseded[k]) for k in sorted(superseded)],
                 "examples": [
                     {
                         "instrument": e.snapshot.instrument,
@@ -154,6 +170,7 @@ class SubprocessPredictor:
                     "as_of": snapshot.as_of.isoformat(),
                     "history": [encode(o) for o in snapshot.history],
                     "context": {k: [encode(o) for o in v] for k, v in snapshot.context.items()},
+                    "vintages": [encode(v) for v in snapshot.vintages],
                 },
             }
         )

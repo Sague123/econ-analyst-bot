@@ -18,6 +18,8 @@ class Row:
     target: float
     regime: str
     forecasts: Mapping[str, Forecast]
+    label_known_at: datetime | None = None
+    fold_cutoff: datetime | None = None
 
 
 def close(model: Predictor) -> None:
@@ -54,6 +56,8 @@ def run_folds(
                 sample.target,
                 regimes.label(sample.snapshot, threshold),
                 {name: forecasts[i] for name, forecasts in by_model.items()},
+                sample.label_known_at,
+                fold.cutoff,
             )
             for i, sample in enumerate(fold.test)
         )

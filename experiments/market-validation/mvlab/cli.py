@@ -9,6 +9,7 @@ import os
 import shlex
 import sys
 from pathlib import Path
+from typing import Any
 
 from mvlab import ledger, synthetic
 from mvlab.config import load_config
@@ -33,6 +34,7 @@ def _parser() -> argparse.ArgumentParser:
 
     run = commands.add_parser("run", help="прогнать проверку на локальной истории")
     run.add_argument("--data", type=Path, nargs="+", required=True)
+    run.add_argument("--sessions", type=Path, help="CSV закрытий сессий: series_id,close_at")
     run.add_argument("--instruments", required=True, help="через запятую")
     run.add_argument("--out", type=Path, required=True, help="каталог отчёта")
     run.add_argument("--config", type=Path)
@@ -75,14 +77,24 @@ def _run(args: argparse.Namespace) -> int:
     config = load_config(args.config, holdout_start=args.holdout_start, seed=args.seed)
     extra = _load_predictors(args.predictor, args.predictor_cmd, config.history_limit, config.seed)
     instruments = [i.strip() for i in args.instruments.split(",") if i.strip()]
+    forecasts: list[dict[str, Any]] = []
     report = evaluate(
-        read_csv(args.data), instruments, config, extra, args.final_holdout, args.ledger
+        read_csv(args.data, args.sessions),
+        instruments,
+        config,
+        extra,
+        args.final_holdout,
+        args.ledger,
+        forecasts,
     )
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8"
     )
     (args.out / "report.md").write_text(render(report), encoding="utf-8")
+    with (args.out / "forecasts.jsonl").open("w", encoding="utf-8", newline="\n") as handle:
+        for row in forecasts:
+            handle.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
     leaked = False
     for instrument, result in report["instruments"].items():
         leaked |= not result["leakage_audit"]["passed"]

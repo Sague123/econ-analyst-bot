@@ -126,7 +126,7 @@ describe("аналоги: утечка будущего", () => {
       // будущие цены
       ...lagged.filter((o) => o.availableAt > asOf).map((o) => ({ ...o, close: 1e9 })),
       // поздние пересмотры всего прошлого
-      ...usable.map((o) => ({ ...o, close: o.close * 5, availableAt: new Date(asOf.getTime() + 1) })),
+      ...usable.map((o) => ({ ...o, close: o.close! * 5, availableAt: new Date(asOf.getTime() + 1) })),
       // мусор, который иначе был бы ошибкой
       { instrumentId: COIN, observationAt: after(cal, LAST + 5), availableAt: after(cal, LAST + 6), close: NaN },
     ];
@@ -136,7 +136,7 @@ describe("аналоги: утечка будущего", () => {
   });
 
   it("проверка чувствительна: те же пересмотры, доступные на asOf, результат меняют", () => {
-    const visible = lagged.slice(500, 900).map((o) => ({ ...o, close: o.close * 5, availableAt: asOf }));
+    const visible = lagged.slice(500, 900).map((o) => ({ ...o, close: o.close! * 5, availableAt: asOf }));
     const clean = findAnalogs(input({ observations: lagged }), loose);
     expect(findAnalogs(input({ observations: [...lagged, ...visible] }), loose)).not.toEqual(clean);
   });

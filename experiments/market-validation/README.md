@@ -48,7 +48,14 @@ DGS10,2024-01-01T21:00:00Z,2024-01-02T20:15:00Z,4.0,,fred,0
 | `observed_at` | момент, к которому относится значение: закрытие бара |
 | `available_at` | когда значение реально можно было узнать; для макрорядов — время публикации |
 | `value` | цена закрытия или значение ряда |
-| `revision` | номер пересмотра; исходная публикация — 0 |
+| `revision` | номер пересмотра по порядку публикации; исходная — 0 |
+
+Отозванное источником значение — строка с `withdrawn` в колонке `value` и следующим номером
+`revision`: с её `available_at` и до новой ревизии цены нет. Пустая ячейка — ошибка.
+
+`--sessions sessions.csv` (колонки `series_id,close_at`, все закрытия сессий по календарю) привязывает
+исход к сессиям. Нет цены нужной сессии — точка исключается. Без этого файла вместо неё берётся
+предыдущее наблюдение, и горизонт получается короче семи дней.
 
 Время — только с поясом (`Z` или `+00:00`), в файлах бирж проверьте единицы отметок времени.
 Всё, что указано в `--instruments`, прогнозируется; остальные ряды попадают в контекст снимка.
@@ -118,10 +125,10 @@ py -m mvlab run --data data\btc.csv --instruments BTCUSDT --holdout-start 2025-0
 
 ```python
 Observation(series_id, observed_at, available_at, value, volume, source, revision)
-Snapshot(instrument, as_of, history, context)  # всё с available_at <= as_of
+Snapshot(instrument, as_of, history, context, vintages)  # всё с available_at <= as_of
 TrainingExample(snapshot, target, label_known_at)  # target — лог-доходность за 7 дней
 Forecast(point, p_up, intervals)  # интервалы уровней 0.5, 0.8, 0.9
-Forecast.abstain(reason)
+Forecast.abstain(reason, meta)  # meta — основания, попадают в forecasts.jsonl
 
 
 class Predictor:
@@ -140,6 +147,10 @@ class Predictor:
 - Другой язык: `--predictor-cmd "node путь/к/предиктору.mjs"`, JSON по строке через
   stdin/stdout. Описание сообщений — в `mvlab/external.py`, образец —
   `examples/predictor-median.mjs` (повторяет `historical_median` до последнего знака).
+
+Настоящий мост к TypeScript-ядру — `src/research/pipeline/bridge.ts`, запуск целиком —
+`docs/RESEARCH-PIPELINE.md`. Рядом с отчётом стенд пишет `forecasts.jsonl`: каждый прогноз и отказ
+с исходом.
 
 Меняете предиктор — меняйте `version`: по ней журнал отличает конфигурации. Правку кода без
 смены версии или параметров стенд не заметит.
@@ -175,6 +186,7 @@ ruff check . && ruff format --check . && mypy
 ## Ограничения
 
 - Настоящие данные через стенд не прогонялись.
+- Отзывы после момента t аудит утечек не портит: он меняет только значения.
 - Инструменты оцениваются по отдельности; объединённой оценки с учётом связи между ними нет.
 - Поправка на множественные сравнения действует внутри прогона. Между прогонами она заменена
   журналом `runs/ledger.jsonl`: удалённый или оставшийся в прошлой сессии журнал ничего не помнит.

@@ -27,13 +27,14 @@ export interface SnapshotRequest {
    * effective (по умолчанию) — одна действующая к asOf версия на период.
    * all — все версии, известные к asOf: нужны, когда расчёт сам ходит по прошлым датам
    * и на каждую должен увидеть тогдашнее значение, а не позднейший пересмотр.
+   * Отзывы значений лежат отдельно, в withdrawals: без них цепочка неполна.
    */
   versions?: "effective" | "all";
   /** Только для тестов. */
   allowSynthetic?: boolean;
 }
 
-interface PointBase {
+export interface PointBase {
   /** Устойчивая ссылка на версию: 'md:<ряд>:<дата>:r<версия>'. */
   ref: string;
   date: IsoDate;
@@ -67,6 +68,12 @@ export interface MissingPeriod {
 interface SeriesSnapshotBase {
   series: Series;
   missing: MissingPeriod[];
+  /**
+   * Версии, которыми источник сообщил «значения нет»: с availableAt и до следующей версии
+   * период пуст. Вместе с points это вся выборка: при versions 'all' — каждый отзыв, даже если
+   * значение потом вернули, при 'effective' — только действующие (они же source_missing).
+   */
+  withdrawals: PointBase[];
   /** Период закончился, но срок публикации ещё не прошёл. Это не пропуск. */
   pending: IsoDate[];
   /** unknown — у нерегулярного ряда нет расписания, полноту проверить нельзя. */
@@ -174,15 +181,8 @@ async function readSeries(client: PoolClient, id: string, req: SnapshotRequest):
   missing.sort((a, b) => (a.date < b.date ? -1 : 1));
 
   const withValue = rows.filter((r) => r.quality !== "missing");
-  const returned = req.versions === "all" ? versions.filter((r) => r.quality !== "missing") : withValue;
-  const base: SeriesSnapshotBase = {
-    series,
-    missing,
-    pending,
-    status: withValue.length === 0 ? "empty" : series.frequency === "irregular" ? "unknown" : missing.length > 0 ? "partial" : "complete",
-    lastExpected,
-    lastAvailable: withValue.at(-1)?.date ?? null,
-  };
+  const selected = req.versions === "all" ? versions : rows;
+  const returned = selected.filter((r) => r.quality !== "missing");
   const point = (r: Row): PointBase => ({
     ref: `md:${id}:${r.date}:r${r.revision}`,
     date: r.date,
@@ -194,6 +194,15 @@ async function readSeries(client: PoolClient, id: string, req: SnapshotRequest):
     revision: r.revision,
     quality: r.quality,
   });
+  const base: SeriesSnapshotBase = {
+    series,
+    missing,
+    withdrawals: selected.filter((r) => r.quality === "missing").map((r) => point(r)),
+    pending,
+    status: withValue.length === 0 ? "empty" : series.frequency === "irregular" ? "unknown" : missing.length > 0 ? "partial" : "complete",
+    lastExpected,
+    lastAvailable: withValue.at(-1)?.date ?? null,
+  };
   const num = (v: string | null | undefined) => canonicalDecimal(v)!;
   if (series.kind === "observation") {
     return { ...base, kind: "observation", points: returned.map((r) => ({ ...point(r), value: num(r.value) })) };

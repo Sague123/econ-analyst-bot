@@ -13,6 +13,7 @@ from mvlab.config import EvalConfig
 from mvlab.contracts import CONTRACT_VERSION, PredictorFactory
 from mvlab.data import DataError, Dataset
 from mvlab.engine import Row, close, run_folds
+from mvlab.forecasts import record
 from mvlab.metrics import evaluate_model
 from mvlab.models import BASELINES, NAIVE_BASELINES, SIMPLE_PRICE_MODEL
 from mvlab.samples import build_samples
@@ -60,7 +61,9 @@ def evaluate(
     extra: Mapping[str, PredictorFactory] | None = None,
     final_holdout: bool = False,
     ledger_path: Path = ledger.DEFAULT_LEDGER,
+    forecasts: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    """forecasts — список, куда сложить каждый прогноз и отказ с исходом."""
     extra = extra or {}
     if set(extra) & set(BASELINES):
         raise ValueError(f"имена заняты базовыми моделями: {sorted(set(extra) & set(BASELINES))}")
@@ -116,8 +119,11 @@ def evaluate(
         failures: list[dict[str, str]] = []
         probes = 0
         for stage, folds in stages.items():
+            rows = run_folds(folds, factories, config.seed)
+            if forecasts is not None:
+                forecasts.extend(record(stage, row) for row in rows)
             evaluated[stage] = _stage(
-                run_folds(folds, factories, config.seed),
+                rows,
                 names,
                 candidates,
                 config,

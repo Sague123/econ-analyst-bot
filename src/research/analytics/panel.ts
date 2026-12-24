@@ -9,7 +9,8 @@ import { AnalyticsInputError, type AnalyticsInput, type ChangeMode, type Trading
 
 interface Version {
   readonly availableAt: number;
-  readonly close: number;
+  /** undefined — отзыв значения. */
+  readonly close: number | undefined;
   readonly volume: number | undefined;
 }
 
@@ -37,6 +38,7 @@ export interface Pair {
 
 export interface Panel {
   readonly asOf: number;
+  readonly episodes: { readonly from: number; readonly outcomesKnownBy: number };
   readonly target: Track;
   readonly pairs: ReadonlyMap<string, Pair>;
 }
@@ -51,7 +53,11 @@ export function buildPanel(input: AnalyticsInput, benchmarks: readonly string[])
     const b = buildTrack(input, id, asOf);
     pairs.set(id, { a: target, b, common: commonSessions(target.calendar, b.calendar) });
   }
-  return { asOf, target, pairs };
+  const from = input.episodes?.from.getTime() ?? -Infinity;
+  const outcomesKnownBy = input.episodes?.outcomesKnownBy.getTime() ?? asOf;
+  if (Number.isNaN(from) || Number.isNaN(outcomesKnownBy)) throw new AnalyticsInputError("episodes: неверная дата");
+  if (outcomesKnownBy > asOf) throw new AnalyticsInputError("episodes.outcomesKnownBy позже asOf");
+  return { asOf, episodes: { from, outcomesKnownBy }, target, pairs };
 }
 
 function buildTrack(input: AnalyticsInput, id: string, asOf: number): Track {
@@ -74,7 +80,8 @@ function buildTrack(input: AnalyticsInput, id: string, asOf: number): Track {
     if (availableAt > asOf) continue;
     const at = o.observationAt.toISOString();
     if (availableAt < observedAt) fail(`${at}: значение доступно раньше, чем наблюдалось`);
-    if (!Number.isFinite(o.close)) fail(`${at}: close не число`);
+    if (o.close !== null && !Number.isFinite(o.close)) fail(`${at}: close не число`);
+    if (o.close === null && o.volume !== undefined) fail(`${at}: объём у отозванного значения`);
     if (o.volume !== undefined && !(Number.isFinite(o.volume) && o.volume >= 0)) fail(`${at}: неверный volume`);
 
     const index = indexByClose.get(observedAt);
@@ -84,8 +91,9 @@ function buildTrack(input: AnalyticsInput, id: string, asOf: number): Track {
     }
     const list = (versions[index] ??= []);
     const same = list.find((v) => v.availableAt === availableAt);
-    if (!same) list.push({ availableAt, close: o.close, volume: o.volume });
-    else if (same.close !== o.close || same.volume !== o.volume) fail(`${at}: две разные версии с одним availableAt`);
+    const close = o.close ?? undefined;
+    if (!same) list.push({ availableAt, close, volume: o.volume });
+    else if (same.close !== close || same.volume !== o.volume) fail(`${at}: две разные версии с одним availableAt`);
   }
   for (const list of versions) list?.sort((x, y) => x.availableAt - y.availableAt);
   return {
