@@ -1,0 +1,211 @@
+{
+ "format": "econ-validation-manifest/1",
+ "dataClass": "synthetic",
+ "run": {
+  "generatedAt": "2026-12-24T09:48:05.646Z",
+  "command": "npm run research:validate -- --synthetic",
+  "commit": "8af8a4309c4ec7bc2212cb027f98afbde4c76d64",
+  "uncommittedChanges": true,
+  "node": "v22.24.0",
+  "python": "3.13.18",
+  "platform": "linux"
+ },
+ "protocol": {
+  "file": "research/protocol-v1.json",
+  "id": "v1",
+  "sha256": "405472554662603e05126439ab6d411257f7e635e185d5431708db659e66f48e",
+  "frozenOn": "2026-12-24"
+ },
+ "holdout": {
+  "start": "2024-07-01",
+  "opened": false,
+  "dataAsOf": "2024-07-01T00:00:00.000Z"
+ },
+ "receivedBy": "2026-12-24T09:43:26.367Z",
+ "blockers": [],
+ "datasets": [
+  {
+   "from": "2017-08-17",
+   "series": [
+    {
+     "id": "SYN.BTCUSDT.SPOT.1D",
+     "role": "instrument",
+     "source": "synthetic_binance_vision",
+     "calendar": "CRYPTO_24X7",
+     "frequency": "session",
+     "status": "complete",
+     "periods": 2509,
+     "versions": 2509,
+     "recorded": {
+      "source": 0,
+      "received": 0
+     },
+     "reconstructed": 2509,
+     "withdrawals": 0,
+     "early": 0,
+     "firstDate": "2017-08-17",
+     "lastDate": "2024-06-29",
+     "missing": [],
+     "files": [
+      {
+       "name": "BTCUSDT-1d-2017-08.zip",
+       "sha256": "e607bcc0988d7a82ebfd16f1e6d52227771e66a69fd5675cc401e2dc13409ef7",
+       "checksum": "publisher",
+       "termsVersion": "synthetic",
+       "receivedAt": "2026-12-24T09:43:25.214Z"
+      },
+      {
+       "name": "BTCUSDT-1d-2017-09.zip",
+       "sha256": "6697ca8f88f82a9529c413022b741046a9e7abe1ebfcb7f94f5a117eb03ce265",
+       "checksum": "publisher",
+       "termsVersion": "synthetic",
+       "receivedAt": "2026-12-24T09:43:25.226Z"
+      }
+     ]
+    },
+    {
+     "id": "SYN.UST.REAL.10Y",
+     "role": "context",
+     "source": "synthetic_us_treasury",
+     "calendar": "CRYPTO_24X7",
+     "frequency": "irregular",
+     "status": "unknown",
+     "periods": 1727,
+     "versions": 1727,
+     "recorded": {
+      "source": 0,
+      "received": 0
+     },
+     "reconstructed": 1727,
+     "withdrawals": 0,
+     "early": 0,
+     "firstDate": "2017-08-17",
+     "lastDate": "2024-06-28",
+     "missing": [],
+     "files": [
+      {
+       "name": "par-real-yield-2010.csv",
+       "sha256": "9c1054b4c6f8930f93999446ca74e8ead279e61930edc86b289098d86013b0ac",
+       "checksum": "none",
+       "termsVersion": "synthetic",
+       "receivedAt": "2026-12-24T09:43:26.165Z"
+      },
+      {
+       "name": "par-real-yield-2011.csv",
+       "sha256": "ed71e5a709624be1b36883a543db94986afc523e615cda1b1850dcde9e899046",
+       "checksum": "none",
+       "termsVersion": "synthetic",
+       "receivedAt": "2026-12-24T09:43:26.177Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "from": "2010-01-04",
+   "series": [
+    {
+     "id": "SYN.SPX.PROXY.1D",
+     "role": "instrument",
+     "source": "synthetic_equity_local",
+     "calendar": "XNYS",
+     "frequency": "session",
+     "status": "complete",
+     "periods": 3646,
+     "versions": 3646,
+     "recorded": {
+      "source": 0,
+      "received": 0
+     },
+     "reconstructed": 3646,
+     "withdrawals": 0,
+     "early": 0,
+     "firstDate": "2010-01-04",
+     "lastDate": "2024-06-28",
+     "missing": [],
+     "files": [
+      {
+       "name": "SPY.csv",
+       "sha256": "8629f33c4ef0516b1c99224539dd0e73dfc0613fbf76e7983ba7c9b214fc680d",
+       "checksum": "none",
+       "termsVersion": "synthetic",
+       "receivedAt": "2026-12-24T09:43:25.961Z"
+      }
+     ]
+    },
+    {
+     "id": "SYN.UST.REAL.10Y",
+     "role": "context",
+     "source": "synthetic_us_treasury",
+     "calendar": "CRYPTO_24X7",
+     "frequency": "irregular",
+     "status": "unknown",
+     "periods": 3646,
+     "versions": 3646,
+     "recorded": {
+      "source": 0,
+      "received": 0
+     },
+     "reconstructed": 3646,
+     "withdrawals": 0,
+     "early": 0,
+     "firstDate": "2010-01-04",
+     "lastDate": "2024-06-28",
+     "missing": [],
+     "files": [
+      {
+       "name": "par-real-yield-2010.csv",
+       "sha256": "9c1054b4c6f8930f93999446ca74e8ead279e61930edc86b289098d86013b0ac",
+       "checksum": "none",
+       "termsVersion": "synthetic",
+       "receivedAt": "2026-12-24T09:43:26.165Z"
+      },
+      {
+       "name": "par-real-yield-2011.csv",
+       "sha256": "ed71e5a709624be1b36883a543db94986afc523e615cda1b1850dcde9e899046",
+       "checksum": "none",
+       "termsVersion": "synthetic",
+       "receivedAt": "2026-12-24T09:43:26.177Z"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "forecasts": {
+  "synthetic": {
+   "file": "forecasts.synthetic.jsonl",
+   "rows": 120
+  }
+ },
+ "cells": [
+  {
+   "name": "SYN.BTCUSDT.SPOT.1D-h5",
+   "datasetSha256": "740202a145bc33c2ed6852c25f5dd167cf03fcaaa050e3e38392a39f1203df23",
+   "coreConfigSha256": "8be356205669110c26769bd970522b98c285ccdc28d0255d89a9a87fd4a7f4a1",
+   "labConfigHash": "fd25b0ea018336d1c983771e3f674d0087841b0c0873366aff6e5d0ea8e67962",
+   "models": {
+    "zero": "1",
+    "historical_median": "1",
+    "unconditional": "1",
+    "momentum": "1",
+    "price_ridge": "1",
+    "ts_analogs": "2+8be356205669"
+   }
+  },
+  {
+   "name": "SYN.SPX.PROXY.1D-h20",
+   "datasetSha256": "a34d3adfd85196d831589adae799d4202bd14af7d06d53b47e41cd9711245647",
+   "coreConfigSha256": "7c9d202386bcbd1ff5b6c109f1b655c2fc2cdd92acbd8f65905053aff5f0e87a",
+   "labConfigHash": "f5daa749728332f44d183ed1867c10f57a0b526e02ebb05cb6b718835bb8e956",
+   "models": {
+    "zero": "1",
+    "historical_median": "1",
+    "unconditional": "1",
+    "momentum": "1",
+    "price_ridge": "1",
+    "ts_analogs": "2+7c9d202386bc"
+   }
+  }
+ ]
+}

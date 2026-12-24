@@ -64,7 +64,7 @@ const TREASURY: SourceTerms = {
   def: {
     id: "us_treasury",
     name: "U.S. Department of the Treasury",
-    termsNote: "дневные кривые Министерства финансов США; полный текст правил сайта из облака прочитать не удалось",
+    termsNote: "дневные кривые Министерства финансов США; отдельных условий для файлов на сайте не нашли, проверено 24.12.2026",
     staleAfterMs: 5 * DAY_MS,
     storage: "unverified",
     redistribution: "unverified",

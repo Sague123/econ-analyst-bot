@@ -111,7 +111,11 @@ npm run research:data -- download btc --accept-terms binance-vision-1.1
 npm run research:data -- import btc data/inbox/binance_vision --accept-terms binance-vision-1.1
 ```
 
-**Реальная ставка.** На [странице Treasury](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics) откройте Daily Treasury Par Real Yield Curve Rates, скачайте CSV за 2010–2024 годы и положите в `data/inbox/treasury`:
+**Реальная ставка.** Скачайте файлы Treasury за 2010–2024 годы:
+
+```bash
+mkdir -p data/inbox/treasury && for y in $(seq 2010 2024); do curl -fsS -o "data/inbox/treasury/real-$y.csv" "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/$y/all?type=daily_treasury_real_yield_curve&field_tdr_date_value=$y&page&_format=csv"; sleep 1; done
+```
 
 ```bash
 npm run research:data -- import real10y data/inbox/treasury --accept-terms us-treasury-public-data
@@ -183,7 +187,7 @@ docker compose exec -T analyst-db pg_dump -U analyst -Fc analyst > data/analyst.
 | Что | Обязательно |
 | --- | --- |
 | Прочитать условия Binance Vision 1.1 и решить, согласен ли он | да, для BTC |
-| Скачать CSV реальной ставки с сайта Treasury | желательно: без них не будет разреза по ставке |
+| Скачать CSV реальной ставки командой из шага 5 | желательно: без них не будет разреза по ставке |
 | Выбрать поставщика SPY, на которого у него есть права, и сохранить CSV | да, для S&P 500 |
 | Свободный порт 5433 или 5432 и 5 ГБ диска | да |
 
@@ -193,7 +197,9 @@ docker compose exec -T analyst-db pg_dump -U analyst -Fc analyst > data/analyst.
 
 **На Linux, на придуманных файлах:** импорт, повторный импорт, исправление и отзыв; весь протокол дважды с одинаковым результатом; аудит утечек во всех шести парах; экран в Chromium — фильтры, клик, отказ, пустой период, телефон и тёмная тема; метрики экрана совпали с отчётом. База — PostgreSQL 16 без Docker.
 
-**Не проверено нигде:** настоящие файлы. Их в облако не загружали. Формат Binance взят из официального описания, формат CSV Treasury — по известным названиям колонок. Если файл отличается, импорт остановится с номером строки, а не загрузит половину.
+**На Linux, на настоящих файлах:** только ставки Treasury за 2010–2023 — 14 файлов, 3502 значения, импорт и повтор.
+
+**Не проверено нигде:** настоящие файлы Binance и SPY и сам расчёт на настоящих ценах. В облако их не загружали. Формат Binance взят из официального описания. Если файл отличается, импорт остановится с номером строки, а не загрузит половину.
 
 **Docker** в облаке не запускался: команда для него взята из существующего `docker-compose.yml`.
 
