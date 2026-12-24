@@ -42,7 +42,7 @@ export type Horizon = Protocol["horizons"][number];
 export type ProtocolInstrument = Protocol["instruments"][number];
 
 /** Кандидаты стенда с одной внешней моделью: price_ridge и она; по две метрики на каждого. */
-const COMPARISONS_PER_CELL = 4;
+export const COMPARISONS_PER_CELL = 4;
 const RESERVED = ["horizon_days", "horizon_sessions", "embargo_days", "block_days", "min_effective_n", "holdout_start", "planned_comparisons", "fee_bps", "slippage_bps", "context_regime"];
 
 export function parseProtocol(json: unknown): Protocol {

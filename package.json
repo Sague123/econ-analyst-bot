@@ -17,6 +17,7 @@
     "research:doctor": "node scripts/research-doctor.mjs",
     "research:data": "tsx --env-file-if-exists=.env scripts/research-data.ts",
     "research:view": "tsx scripts/research-view.ts",
+    "research:diagnose": "tsx scripts/research-diagnose.ts",
     "research:validate": "tsx --env-file-if-exists=.env scripts/research-validate.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },

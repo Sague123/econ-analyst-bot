@@ -1,0 +1,1886 @@
+{
+  "format": "econ-validation-diagnostics/1",
+  "rulesVersion": "1",
+  "dataClass": "synthetic",
+  "source": {
+    "reportSha256": "e3805841e8850bb80cd1414b367dd2d14834c29619fb0ebd3e08fd28f3a3838e",
+    "forecasts": {
+      "forecasts.synthetic.jsonl": "d708827adc6b4f4ff37cd9d778ba406d52fdf41be501940f3906d740a53c399a"
+    },
+    "protocolId": "v1",
+    "protocolSha256": "405472554662603e05126439ab6d411257f7e635e185d5431708db659e66f48e"
+  },
+  "holdout": {
+    "start": "2024-07-01",
+    "opened": false
+  },
+  "summary": {
+    "headline": "Оценить ядро нельзя: слишком много отказов — 6 из 6 пар.",
+    "facts": [
+      "Ядро ответило в 13–48% случаев, в зависимости от пары.",
+      "Главная причина отказов: похожие дни были при другом состоянии рынка (88% отказов).",
+      "Там, где ядро ответило, оно ни в одной паре не точнее всех простых моделей, а в 4 из 6 уступает хотя бы одной. Поэтому меньше отказов — это больше ответов, но не обязательно лучшие прогнозы."
+    ],
+    "next": "Показывать обычный исторический диапазон. Если продолжать с ядром — один вариант v2 по новому протоколу. Пороги v1 не менять.",
+    "verdicts": {
+      "too_many_refusals": 6
+    }
+  },
+  "cells": [
+    {
+      "name": "SYN.BTCUSDT.SPOT.1D-h1",
+      "instrument": "SYN.BTCUSDT.SPOT.1D",
+      "horizonSessions": 1,
+      "verdict": {
+        "code": "too_many_refusals",
+        "v1Status": "insufficient_data",
+        "v1Reason": "доля отказов 62%",
+        "text": "Оценить нельзя: ядро слишком часто отказывалось.",
+        "next": "Показывать обычный исторический диапазон. Если продолжать с ядром — один вариант v2 по новому протоколу. Пороги v1 не менять."
+      },
+      "answers": {
+        "points": 1753,
+        "answered": 665,
+        "answeredShare": 0.3793496862521392,
+        "independentOutcomes": 665,
+        "requiredOutcomes": 52,
+        "requiredAnsweredShare": 0.5
+      },
+      "refusals": {
+        "total": 1088,
+        "main": "regime_mismatch",
+        "byReason": [
+          {
+            "code": "regime_mismatch",
+            "count": 1046,
+            "shareOfPoints": 0.5966913861950941
+          },
+          {
+            "code": "insufficient_analogs",
+            "count": 42,
+            "shareOfPoints": 0.023958927552766685
+          }
+        ],
+        "byRegime": [
+          {
+            "regime": "flat/high",
+            "points": 442,
+            "share": 0.25213918996006845,
+            "answered": 240,
+            "refusals": {
+              "regime_mismatch": 200,
+              "insufficient_analogs": 2
+            },
+            "regimeMatch": {
+              "n": 200,
+              "p25": 0.22,
+              "median": 0.32,
+              "p75": 0.4
+            }
+          },
+          {
+            "regime": "flat/low",
+            "points": 437,
+            "share": 0.24928693667997717,
+            "answered": 229,
+            "refusals": {
+              "regime_mismatch": 208
+            },
+            "regimeMatch": {
+              "n": 208,
+              "p25": 0.24,
+              "median": 0.36,
+              "p75": 0.42
+            }
+          },
+          {
+            "regime": "flat/normal",
+            "points": 370,
+            "share": 0.21106674272675413,
+            "answered": 137,
+            "refusals": {
+              "regime_mismatch": 233
+            },
+            "regimeMatch": {
+              "n": 233,
+              "p25": 0.3,
+              "median": 0.38,
+              "p75": 0.42
+            }
+          },
+          {
+            "regime": "up/high",
+            "points": 112,
+            "share": 0.0638904734740445,
+            "answered": 14,
+            "refusals": {
+              "regime_mismatch": 90,
+              "insufficient_analogs": 8
+            },
+            "regimeMatch": {
+              "n": 90,
+              "p25": 0.14500000000000002,
+              "median": 0.22999999999999998,
+              "p75": 0.32
+            }
+          },
+          {
+            "regime": "up/normal",
+            "points": 101,
+            "share": 0.057615516257843696,
+            "answered": 5,
+            "refusals": {
+              "regime_mismatch": 94,
+              "insufficient_analogs": 2
+            },
+            "regimeMatch": {
+              "n": 94,
+              "p25": 0.16,
+              "median": 0.24,
+              "p75": 0.36
+            }
+          },
+          {
+            "regime": "up/low",
+            "points": 88,
+            "share": 0.05019965772960639,
+            "answered": 31,
+            "refusals": {
+              "regime_mismatch": 54,
+              "insufficient_analogs": 3
+            },
+            "regimeMatch": {
+              "n": 54,
+              "p25": 0.26,
+              "median": 0.35,
+              "p75": 0.42
+            }
+          },
+          {
+            "regime": "down/low",
+            "points": 86,
+            "share": 0.04905875641756988,
+            "answered": 9,
+            "refusals": {
+              "regime_mismatch": 76,
+              "insufficient_analogs": 1
+            },
+            "regimeMatch": {
+              "n": 76,
+              "p25": 0.16,
+              "median": 0.22999999999999998,
+              "p75": 0.3325
+            }
+          },
+          {
+            "regime": "down/high",
+            "points": 63,
+            "share": 0.03593839132915003,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 44,
+              "insufficient_analogs": 19
+            },
+            "regimeMatch": {
+              "n": 44,
+              "p25": 0.16,
+              "median": 0.25,
+              "p75": 0.3
+            }
+          },
+          {
+            "regime": "down/normal",
+            "points": 54,
+            "share": 0.03080433542498574,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 47,
+              "insufficient_analogs": 7
+            },
+            "regimeMatch": {
+              "n": 47,
+              "p25": 0.08,
+              "median": 0.1,
+              "p75": 0.15000000000000002
+            }
+          }
+        ],
+        "regimeMatch": {
+          "n": 1046,
+          "p25": 0.2,
+          "median": 0.3,
+          "p75": 0.4
+        },
+        "requiredRegimeMatch": 0.5,
+        "analogsFoundWhenRefused": {
+          "n": 42,
+          "p25": 2.25,
+          "median": 9,
+          "p75": 14.75
+        },
+        "analogsUsedWhenAnswered": {
+          "n": 665,
+          "p25": 50,
+          "median": 50,
+          "p75": 50
+        },
+        "requiredAnalogs": 20,
+        "usualErrorAnswered": 0.027703315745569036,
+        "usualErrorRefused": 0.028377163513524456
+      },
+      "comparisons": [
+        {
+          "baseline": "zero",
+          "points": 665,
+          "coreMae": 0.028150769644241798,
+          "baselineMae": 0.027639030074342773,
+          "skill": -0.0185151059397739,
+          "skillLow": -0.03210137519747452,
+          "skillHigh": -0.003978128308060658,
+          "reading": "worse"
+        },
+        {
+          "baseline": "historical_median",
+          "points": 665,
+          "coreMae": 0.028150769644241798,
+          "baselineMae": 0.027703315745569036,
+          "skill": -0.01615163696585098,
+          "skillLow": -0.030032312747173637,
+          "skillHigh": -0.0018716273969238693,
+          "reading": "worse"
+        },
+        {
+          "baseline": "unconditional",
+          "points": 665,
+          "coreMae": 0.028150769644241798,
+          "baselineMae": 0.02765066691908584,
+          "skill": -0.018086461589494895,
+          "skillLow": -0.03260636171127707,
+          "skillHigh": -0.0033927298816706373,
+          "reading": "worse"
+        },
+        {
+          "baseline": "momentum",
+          "points": 665,
+          "coreMae": 0.028150769644241798,
+          "baselineMae": 0.027736200882426044,
+          "skill": -0.014946847391720697,
+          "skillLow": -0.029806685277182998,
+          "skillHigh": -0.0005064679747051764,
+          "reading": "worse"
+        },
+        {
+          "baseline": "price_ridge",
+          "points": 665,
+          "coreMae": 0.028150769644241798,
+          "baselineMae": 0.02771623187277916,
+          "skill": -0.01567809698869671,
+          "skillLow": -0.02950721439519927,
+          "skillHigh": -0.0013673766473288648,
+          "reading": "worse"
+        }
+      ],
+      "interval80": {
+        "share": 0.7609022556390977,
+        "low": 0.724812030075188,
+        "high": 0.793984962406015,
+        "nominalInside": false
+      },
+      "otherModels": [
+        {
+          "model": "historical_median",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "momentum",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "price_ridge",
+          "answeredShare": 0.9994295493439818,
+          "refusals": {
+            "out_of_distribution": 1
+          }
+        },
+        {
+          "model": "unconditional",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "zero",
+          "answeredShare": 1,
+          "refusals": {}
+        }
+      ]
+    },
+    {
+      "name": "SYN.BTCUSDT.SPOT.1D-h5",
+      "instrument": "SYN.BTCUSDT.SPOT.1D",
+      "horizonSessions": 5,
+      "verdict": {
+        "code": "too_many_refusals",
+        "v1Status": "insufficient_data",
+        "v1Reason": "доля отказов 77%",
+        "text": "Оценить нельзя: ядро слишком часто отказывалось.",
+        "next": "Показывать обычный исторический диапазон. Если продолжать с ядром — один вариант v2 по новому протоколу. Пороги v1 не менять."
+      },
+      "answers": {
+        "points": 1743,
+        "answered": 394,
+        "answeredShare": 0.22604704532415376,
+        "independentOutcomes": 130,
+        "requiredOutcomes": 52,
+        "requiredAnsweredShare": 0.5
+      },
+      "refusals": {
+        "total": 1349,
+        "main": "regime_mismatch",
+        "byReason": [
+          {
+            "code": "regime_mismatch",
+            "count": 1214,
+            "shareOfPoints": 0.6965002868617326
+          },
+          {
+            "code": "insufficient_analogs",
+            "count": 135,
+            "shareOfPoints": 0.0774526678141136
+          }
+        ],
+        "byRegime": [
+          {
+            "regime": "flat/high",
+            "points": 442,
+            "share": 0.2535857716580608,
+            "answered": 157,
+            "refusals": {
+              "regime_mismatch": 266,
+              "insufficient_analogs": 19
+            },
+            "regimeMatch": {
+              "n": 266,
+              "p25": 0.24,
+              "median": 0.32,
+              "p75": 0.4
+            }
+          },
+          {
+            "regime": "flat/low",
+            "points": 433,
+            "share": 0.24842226047045324,
+            "answered": 179,
+            "refusals": {
+              "regime_mismatch": 253,
+              "insufficient_analogs": 1
+            },
+            "regimeMatch": {
+              "n": 253,
+              "p25": 0.28,
+              "median": 0.36,
+              "p75": 0.42
+            }
+          },
+          {
+            "regime": "flat/normal",
+            "points": 367,
+            "share": 0.21055651176133103,
+            "answered": 55,
+            "refusals": {
+              "regime_mismatch": 310,
+              "insufficient_analogs": 2
+            },
+            "regimeMatch": {
+              "n": 310,
+              "p25": 0.34,
+              "median": 0.39,
+              "p75": 0.44
+            }
+          },
+          {
+            "regime": "up/high",
+            "points": 110,
+            "share": 0.06310958118187034,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 81,
+              "insufficient_analogs": 29
+            },
+            "regimeMatch": {
+              "n": 81,
+              "p25": 0.1,
+              "median": 0.18,
+              "p75": 0.24
+            }
+          },
+          {
+            "regime": "up/normal",
+            "points": 101,
+            "share": 0.057946069994262765,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 90,
+              "insufficient_analogs": 11
+            },
+            "regimeMatch": {
+              "n": 90,
+              "p25": 0.1,
+              "median": 0.2,
+              "p75": 0.2975
+            }
+          },
+          {
+            "regime": "up/low",
+            "points": 87,
+            "share": 0.04991394148020654,
+            "answered": 3,
+            "refusals": {
+              "regime_mismatch": 73,
+              "insufficient_analogs": 11
+            },
+            "regimeMatch": {
+              "n": 73,
+              "p25": 0.18,
+              "median": 0.26,
+              "p75": 0.34
+            }
+          },
+          {
+            "regime": "down/low",
+            "points": 86,
+            "share": 0.04934021801491681,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 74,
+              "insufficient_analogs": 12
+            },
+            "regimeMatch": {
+              "n": 74,
+              "p25": 0.08,
+              "median": 0.12,
+              "p75": 0.15
+            }
+          },
+          {
+            "regime": "down/high",
+            "points": 63,
+            "share": 0.03614457831325301,
+            "answered": 0,
+            "refusals": {
+              "insufficient_analogs": 36,
+              "regime_mismatch": 27
+            },
+            "regimeMatch": {
+              "n": 27,
+              "p25": 0.14,
+              "median": 0.18,
+              "p75": 0.21
+            }
+          },
+          {
+            "regime": "down/normal",
+            "points": 54,
+            "share": 0.03098106712564544,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 40,
+              "insufficient_analogs": 14
+            },
+            "regimeMatch": {
+              "n": 40,
+              "p25": 0.06,
+              "median": 0.095,
+              "p75": 0.1125
+            }
+          }
+        ],
+        "regimeMatch": {
+          "n": 1214,
+          "p25": 0.2,
+          "median": 0.32,
+          "p75": 0.4
+        },
+        "requiredRegimeMatch": 0.5,
+        "analogsFoundWhenRefused": {
+          "n": 135,
+          "p25": 6,
+          "median": 11,
+          "p75": 16
+        },
+        "analogsUsedWhenAnswered": {
+          "n": 394,
+          "p25": 50,
+          "median": 50,
+          "p75": 50
+        },
+        "requiredAnalogs": 20,
+        "usualErrorAnswered": 0.06672908588521816,
+        "usualErrorRefused": 0.06132120785500995
+      },
+      "comparisons": [
+        {
+          "baseline": "zero",
+          "points": 394,
+          "coreMae": 0.06788441419394785,
+          "baselineMae": 0.06673545707120165,
+          "skill": -0.017216591796476832,
+          "skillLow": -0.05170797256037779,
+          "skillHigh": 0.016254486672071005,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "historical_median",
+          "points": 394,
+          "coreMae": 0.06788441419394785,
+          "baselineMae": 0.06672908588521816,
+          "skill": -0.017313714003470704,
+          "skillLow": -0.04996599231900426,
+          "skillHigh": 0.014724464773628673,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "unconditional",
+          "points": 394,
+          "coreMae": 0.06788441419394785,
+          "baselineMae": 0.06687445819179602,
+          "skill": -0.01510226818220084,
+          "skillLow": -0.046379696854460285,
+          "skillHigh": 0.016693020806666813,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "momentum",
+          "points": 394,
+          "coreMae": 0.06788441419394785,
+          "baselineMae": 0.06637970433038762,
+          "skill": -0.02266822184188988,
+          "skillLow": -0.055652810469061245,
+          "skillHigh": 0.009912532724566336,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "price_ridge",
+          "points": 394,
+          "coreMae": 0.06788441419394785,
+          "baselineMae": 0.06673075138146259,
+          "skill": -0.017288323428136243,
+          "skillLow": -0.048190314109174945,
+          "skillHigh": 0.01200692685401926,
+          "reading": "unclear"
+        }
+      ],
+      "interval80": {
+        "share": 0.7081218274111675,
+        "low": 0.6472081218274112,
+        "high": 0.7715736040609137,
+        "nominalInside": false
+      },
+      "otherModels": [
+        {
+          "model": "historical_median",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "momentum",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "price_ridge",
+          "answeredShare": 0.9994262765347103,
+          "refusals": {
+            "out_of_distribution": 1
+          }
+        },
+        {
+          "model": "unconditional",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "zero",
+          "answeredShare": 1,
+          "refusals": {}
+        }
+      ]
+    },
+    {
+      "name": "SYN.BTCUSDT.SPOT.1D-h20",
+      "instrument": "SYN.BTCUSDT.SPOT.1D",
+      "horizonSessions": 20,
+      "verdict": {
+        "code": "too_many_refusals",
+        "v1Status": "insufficient_data",
+        "v1Reason": "доля отказов 87%",
+        "text": "Оценить нельзя: ядро слишком часто отказывалось.",
+        "next": "Показывать обычный исторический диапазон. Если продолжать с ядром — один вариант v2 по новому протоколу. Пороги v1 не менять."
+      },
+      "answers": {
+        "points": 1692,
+        "answered": 213,
+        "answeredShare": 0.12588652482269502,
+        "independentOutcomes": 39,
+        "requiredOutcomes": 30,
+        "requiredAnsweredShare": 0.5
+      },
+      "refusals": {
+        "total": 1479,
+        "main": "regime_mismatch",
+        "byReason": [
+          {
+            "code": "regime_mismatch",
+            "count": 1122,
+            "shareOfPoints": 0.6631205673758865
+          },
+          {
+            "code": "insufficient_analogs",
+            "count": 357,
+            "shareOfPoints": 0.21099290780141844
+          }
+        ],
+        "byRegime": [
+          {
+            "regime": "flat/high",
+            "points": 434,
+            "share": 0.2565011820330969,
+            "answered": 79,
+            "refusals": {
+              "regime_mismatch": 278,
+              "insufficient_analogs": 77
+            },
+            "regimeMatch": {
+              "n": 278,
+              "p25": 0.23,
+              "median": 0.32,
+              "p75": 0.4
+            }
+          },
+          {
+            "regime": "flat/low",
+            "points": 421,
+            "share": 0.24881796690307328,
+            "answered": 109,
+            "refusals": {
+              "regime_mismatch": 304,
+              "insufficient_analogs": 8
+            },
+            "regimeMatch": {
+              "n": 304,
+              "p25": 0.27,
+              "median": 0.33,
+              "p75": 0.4
+            }
+          },
+          {
+            "regime": "flat/normal",
+            "points": 361,
+            "share": 0.21335697399527187,
+            "answered": 25,
+            "refusals": {
+              "regime_mismatch": 308,
+              "insufficient_analogs": 28
+            },
+            "regimeMatch": {
+              "n": 308,
+              "p25": 0.33,
+              "median": 0.38,
+              "p75": 0.42
+            }
+          },
+          {
+            "regime": "up/high",
+            "points": 98,
+            "share": 0.057919621749408984,
+            "answered": 0,
+            "refusals": {
+              "insufficient_analogs": 58,
+              "regime_mismatch": 40
+            },
+            "regimeMatch": {
+              "n": 40,
+              "p25": 0.08,
+              "median": 0.125,
+              "p75": 0.17
+            }
+          },
+          {
+            "regime": "up/normal",
+            "points": 93,
+            "share": 0.0549645390070922,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 59,
+              "insufficient_analogs": 34
+            },
+            "regimeMatch": {
+              "n": 59,
+              "p25": 0.09,
+              "median": 0.12,
+              "p75": 0.195
+            }
+          },
+          {
+            "regime": "up/low",
+            "points": 86,
+            "share": 0.0508274231678487,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 65,
+              "insufficient_analogs": 21
+            },
+            "regimeMatch": {
+              "n": 65,
+              "p25": 0.13,
+              "median": 0.17,
+              "p75": 0.24
+            }
+          },
+          {
+            "regime": "down/low",
+            "points": 82,
+            "share": 0.04846335697399527,
+            "answered": 0,
+            "refusals": {
+              "insufficient_analogs": 44,
+              "regime_mismatch": 38
+            },
+            "regimeMatch": {
+              "n": 38,
+              "p25": 0.07,
+              "median": 0.10500000000000001,
+              "p75": 0.1575
+            }
+          },
+          {
+            "regime": "down/high",
+            "points": 63,
+            "share": 0.03723404255319149,
+            "answered": 0,
+            "refusals": {
+              "insufficient_analogs": 54,
+              "regime_mismatch": 9
+            },
+            "regimeMatch": {
+              "n": 9,
+              "p25": 0.11,
+              "median": 0.16,
+              "p75": 0.18
+            }
+          },
+          {
+            "regime": "down/normal",
+            "points": 54,
+            "share": 0.031914893617021274,
+            "answered": 0,
+            "refusals": {
+              "insufficient_analogs": 33,
+              "regime_mismatch": 21
+            },
+            "regimeMatch": {
+              "n": 21,
+              "p25": 0.05,
+              "median": 0.09,
+              "p75": 0.11
+            }
+          }
+        ],
+        "regimeMatch": {
+          "n": 1122,
+          "p25": 0.21,
+          "median": 0.32,
+          "p75": 0.4
+        },
+        "requiredRegimeMatch": 0.5,
+        "analogsFoundWhenRefused": {
+          "n": 357,
+          "p25": 9,
+          "median": 14,
+          "p75": 17
+        },
+        "analogsUsedWhenAnswered": {
+          "n": 213,
+          "p25": 31,
+          "median": 40,
+          "p75": 50
+        },
+        "requiredAnalogs": 20,
+        "usualErrorAnswered": 0.11747652914984145,
+        "usualErrorRefused": 0.11529531762433039
+      },
+      "comparisons": [
+        {
+          "baseline": "zero",
+          "points": 213,
+          "coreMae": 0.11808451222601526,
+          "baselineMae": 0.11748481572674396,
+          "skill": -0.005104459632180314,
+          "skillLow": -0.045260633319888464,
+          "skillHigh": 0.034287912368873796,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "historical_median",
+          "points": 213,
+          "coreMae": 0.11808451222601526,
+          "baselineMae": 0.11747652914984145,
+          "skill": -0.00517535784018941,
+          "skillLow": -0.044903377539012565,
+          "skillHigh": 0.032912068575422795,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "unconditional",
+          "points": 213,
+          "coreMae": 0.11808451222601526,
+          "baselineMae": 0.11823542952126354,
+          "skill": 0.0012764134731801935,
+          "skillLow": -0.034022526071568436,
+          "skillHigh": 0.03713259276324585,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "momentum",
+          "points": 213,
+          "coreMae": 0.11808451222601526,
+          "baselineMae": 0.11554322052347794,
+          "skill": -0.02199429521718277,
+          "skillLow": -0.05148153867637408,
+          "skillHigh": 0.004931416801002886,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "price_ridge",
+          "points": 213,
+          "coreMae": 0.11808451222601526,
+          "baselineMae": 0.1187105554198052,
+          "skill": 0.005273694420651065,
+          "skillLow": -0.03074531907728598,
+          "skillHigh": 0.041988601889734196,
+          "reading": "unclear"
+        }
+      ],
+      "interval80": {
+        "share": 0.7605633802816901,
+        "low": 0.6384976525821596,
+        "high": 0.8732394366197183,
+        "nominalInside": true
+      },
+      "otherModels": [
+        {
+          "model": "historical_median",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "momentum",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "price_ridge",
+          "answeredShare": 0.9994089834515366,
+          "refusals": {
+            "out_of_distribution": 1
+          }
+        },
+        {
+          "model": "unconditional",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "zero",
+          "answeredShare": 1,
+          "refusals": {}
+        }
+      ]
+    },
+    {
+      "name": "SYN.SPX.PROXY.1D-h1",
+      "instrument": "SYN.SPX.PROXY.1D",
+      "horizonSessions": 1,
+      "verdict": {
+        "code": "too_many_refusals",
+        "v1Status": "insufficient_data",
+        "v1Reason": "доля отказов 52%",
+        "text": "Оценить нельзя: ядро слишком часто отказывалось.",
+        "next": "Показывать обычный исторический диапазон. Если продолжать с ядром — один вариант v2 по новому протоколу. Пороги v1 не менять."
+      },
+      "answers": {
+        "points": 2892,
+        "answered": 1400,
+        "answeredShare": 0.48409405255878285,
+        "independentOutcomes": 1400,
+        "requiredOutcomes": 52,
+        "requiredAnsweredShare": 0.5
+      },
+      "refusals": {
+        "total": 1492,
+        "main": "regime_mismatch",
+        "byReason": [
+          {
+            "code": "regime_mismatch",
+            "count": 1440,
+            "shareOfPoints": 0.4979253112033195
+          },
+          {
+            "code": "insufficient_analogs",
+            "count": 52,
+            "shareOfPoints": 0.017980636237897647
+          }
+        ],
+        "byRegime": [
+          {
+            "regime": "flat/high",
+            "points": 709,
+            "share": 0.24515905947441216,
+            "answered": 561,
+            "refusals": {
+              "regime_mismatch": 144,
+              "insufficient_analogs": 4
+            },
+            "regimeMatch": {
+              "n": 144,
+              "p25": 0.26,
+              "median": 0.36,
+              "p75": 0.44
+            }
+          },
+          {
+            "regime": "flat/normal",
+            "points": 562,
+            "share": 0.19432918395573998,
+            "answered": 314,
+            "refusals": {
+              "regime_mismatch": 248
+            },
+            "regimeMatch": {
+              "n": 248,
+              "p25": 0.315,
+              "median": 0.4,
+              "p75": 0.44
+            }
+          },
+          {
+            "regime": "flat/low",
+            "points": 516,
+            "share": 0.17842323651452283,
+            "answered": 289,
+            "refusals": {
+              "regime_mismatch": 227
+            },
+            "regimeMatch": {
+              "n": 227,
+              "p25": 0.18,
+              "median": 0.28,
+              "p75": 0.36
+            }
+          },
+          {
+            "regime": "down/low",
+            "points": 291,
+            "share": 0.10062240663900415,
+            "answered": 131,
+            "refusals": {
+              "regime_mismatch": 145,
+              "insufficient_analogs": 15
+            },
+            "regimeMatch": {
+              "n": 145,
+              "p25": 0.08,
+              "median": 0.24,
+              "p75": 0.32
+            }
+          },
+          {
+            "regime": "down/normal",
+            "points": 200,
+            "share": 0.06915629322268327,
+            "answered": 3,
+            "refusals": {
+              "regime_mismatch": 192,
+              "insufficient_analogs": 5
+            },
+            "regimeMatch": {
+              "n": 192,
+              "p25": 0.1175,
+              "median": 0.22,
+              "p75": 0.3
+            }
+          },
+          {
+            "regime": "up/normal",
+            "points": 184,
+            "share": 0.0636237897648686,
+            "answered": 27,
+            "refusals": {
+              "regime_mismatch": 155,
+              "insufficient_analogs": 2
+            },
+            "regimeMatch": {
+              "n": 155,
+              "p25": 0.14,
+              "median": 0.22,
+              "p75": 0.36
+            }
+          },
+          {
+            "regime": "up/low",
+            "points": 160,
+            "share": 0.05532503457814661,
+            "answered": 43,
+            "refusals": {
+              "regime_mismatch": 117
+            },
+            "regimeMatch": {
+              "n": 117,
+              "p25": 0.16,
+              "median": 0.28,
+              "p75": 0.4
+            }
+          },
+          {
+            "regime": "up/high",
+            "points": 137,
+            "share": 0.047372060857538034,
+            "answered": 2,
+            "refusals": {
+              "regime_mismatch": 125,
+              "insufficient_analogs": 10
+            },
+            "regimeMatch": {
+              "n": 125,
+              "p25": 0.14,
+              "median": 0.24,
+              "p75": 0.36
+            }
+          },
+          {
+            "regime": "down/high",
+            "points": 133,
+            "share": 0.045988934993084374,
+            "answered": 30,
+            "refusals": {
+              "regime_mismatch": 87,
+              "insufficient_analogs": 16
+            },
+            "regimeMatch": {
+              "n": 87,
+              "p25": 0.26,
+              "median": 0.34,
+              "p75": 0.41000000000000003
+            }
+          }
+        ],
+        "regimeMatch": {
+          "n": 1440,
+          "p25": 0.18,
+          "median": 0.3,
+          "p75": 0.4
+        },
+        "requiredRegimeMatch": 0.5,
+        "analogsFoundWhenRefused": {
+          "n": 52,
+          "p25": 5.75,
+          "median": 8,
+          "p75": 13.25
+        },
+        "analogsUsedWhenAnswered": {
+          "n": 1400,
+          "p25": 50,
+          "median": 50,
+          "p75": 50
+        },
+        "requiredAnalogs": 20,
+        "usualErrorAnswered": 0.008460974610638463,
+        "usualErrorRefused": 0.008738186877158964
+      },
+      "comparisons": [
+        {
+          "baseline": "zero",
+          "points": 1400,
+          "coreMae": 0.008596380670308872,
+          "baselineMae": 0.008471678104144356,
+          "skill": -0.014719936786022014,
+          "skillLow": -0.025496846521547337,
+          "skillHigh": -0.0037619832091863874,
+          "reading": "worse"
+        },
+        {
+          "baseline": "historical_median",
+          "points": 1400,
+          "coreMae": 0.008596380670308872,
+          "baselineMae": 0.008460974610638463,
+          "skill": -0.016003600755422953,
+          "skillLow": -0.027606605454121635,
+          "skillHigh": -0.005187345487076596,
+          "reading": "worse"
+        },
+        {
+          "baseline": "unconditional",
+          "points": 1400,
+          "coreMae": 0.008596380670308872,
+          "baselineMae": 0.00846422268838028,
+          "skill": -0.015613717501788082,
+          "skillLow": -0.027487901610093245,
+          "skillHigh": -0.004975288067153307,
+          "reading": "worse"
+        },
+        {
+          "baseline": "momentum",
+          "points": 1400,
+          "coreMae": 0.008596380670308872,
+          "baselineMae": 0.008468559349614019,
+          "skill": -0.015093632271784285,
+          "skillLow": -0.026843793292648556,
+          "skillHigh": -0.004175879588815155,
+          "reading": "worse"
+        },
+        {
+          "baseline": "price_ridge",
+          "points": 1400,
+          "coreMae": 0.008596380670308872,
+          "baselineMae": 0.008469162083480244,
+          "skill": -0.015021390023552073,
+          "skillLow": -0.02695893760137654,
+          "skillHigh": -0.0033982557954213505,
+          "reading": "worse"
+        }
+      ],
+      "interval80": {
+        "share": 0.7778571428571428,
+        "low": 0.7557142857142857,
+        "high": 0.7992857142857143,
+        "nominalInside": false
+      },
+      "otherModels": [
+        {
+          "model": "historical_median",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "momentum",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "price_ridge",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "unconditional",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "zero",
+          "answeredShare": 1,
+          "refusals": {}
+        }
+      ]
+    },
+    {
+      "name": "SYN.SPX.PROXY.1D-h5",
+      "instrument": "SYN.SPX.PROXY.1D",
+      "horizonSessions": 5,
+      "verdict": {
+        "code": "too_many_refusals",
+        "v1Status": "insufficient_data",
+        "v1Reason": "доля отказов 66%",
+        "text": "Оценить нельзя: ядро слишком часто отказывалось.",
+        "next": "Показывать обычный исторический диапазон. Если продолжать с ядром — один вариант v2 по новому протоколу. Пороги v1 не менять."
+      },
+      "answers": {
+        "points": 2882,
+        "answered": 978,
+        "answeredShare": 0.3393476752255378,
+        "independentOutcomes": 289,
+        "requiredOutcomes": 52,
+        "requiredAnsweredShare": 0.5
+      },
+      "refusals": {
+        "total": 1904,
+        "main": "regime_mismatch",
+        "byReason": [
+          {
+            "code": "regime_mismatch",
+            "count": 1747,
+            "shareOfPoints": 0.6061762664816099
+          },
+          {
+            "code": "insufficient_analogs",
+            "count": 157,
+            "shareOfPoints": 0.05447605829285219
+          }
+        ],
+        "byRegime": [
+          {
+            "regime": "flat/high",
+            "points": 704,
+            "share": 0.24427480916030533,
+            "answered": 449,
+            "refusals": {
+              "regime_mismatch": 227,
+              "insufficient_analogs": 28
+            },
+            "regimeMatch": {
+              "n": 227,
+              "p25": 0.3,
+              "median": 0.38,
+              "p75": 0.44
+            }
+          },
+          {
+            "regime": "flat/normal",
+            "points": 561,
+            "share": 0.1946564885496183,
+            "answered": 221,
+            "refusals": {
+              "regime_mismatch": 340
+            },
+            "regimeMatch": {
+              "n": 340,
+              "p25": 0.34,
+              "median": 0.4,
+              "p75": 0.44
+            }
+          },
+          {
+            "regime": "flat/low",
+            "points": 512,
+            "share": 0.17765440666204024,
+            "answered": 253,
+            "refusals": {
+              "regime_mismatch": 257,
+              "insufficient_analogs": 2
+            },
+            "regimeMatch": {
+              "n": 257,
+              "p25": 0.24,
+              "median": 0.32,
+              "p75": 0.42
+            }
+          },
+          {
+            "regime": "down/low",
+            "points": 291,
+            "share": 0.10097154753643303,
+            "answered": 48,
+            "refusals": {
+              "regime_mismatch": 192,
+              "insufficient_analogs": 51
+            },
+            "regimeMatch": {
+              "n": 192,
+              "p25": 0.12,
+              "median": 0.28,
+              "p75": 0.38
+            }
+          },
+          {
+            "regime": "down/normal",
+            "points": 200,
+            "share": 0.06939625260235947,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 183,
+              "insufficient_analogs": 17
+            },
+            "regimeMatch": {
+              "n": 183,
+              "p25": 0.1,
+              "median": 0.16,
+              "p75": 0.245
+            }
+          },
+          {
+            "regime": "up/normal",
+            "points": 184,
+            "share": 0.06384455239417071,
+            "answered": 1,
+            "refusals": {
+              "regime_mismatch": 175,
+              "insufficient_analogs": 8
+            },
+            "regimeMatch": {
+              "n": 175,
+              "p25": 0.11499999999999999,
+              "median": 0.18,
+              "p75": 0.26
+            }
+          },
+          {
+            "regime": "up/low",
+            "points": 160,
+            "share": 0.055517002081887576,
+            "answered": 3,
+            "refusals": {
+              "regime_mismatch": 153,
+              "insufficient_analogs": 4
+            },
+            "regimeMatch": {
+              "n": 153,
+              "p25": 0.14,
+              "median": 0.24,
+              "p75": 0.32
+            }
+          },
+          {
+            "regime": "up/high",
+            "points": 137,
+            "share": 0.04753643303261624,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 118,
+              "insufficient_analogs": 19
+            },
+            "regimeMatch": {
+              "n": 118,
+              "p25": 0.11,
+              "median": 0.16,
+              "p75": 0.22
+            }
+          },
+          {
+            "regime": "down/high",
+            "points": 133,
+            "share": 0.04614850798056905,
+            "answered": 3,
+            "refusals": {
+              "regime_mismatch": 102,
+              "insufficient_analogs": 28
+            },
+            "regimeMatch": {
+              "n": 102,
+              "p25": 0.2,
+              "median": 0.24,
+              "p75": 0.3
+            }
+          }
+        ],
+        "regimeMatch": {
+          "n": 1747,
+          "p25": 0.18,
+          "median": 0.3,
+          "p75": 0.38
+        },
+        "requiredRegimeMatch": 0.5,
+        "analogsFoundWhenRefused": {
+          "n": 157,
+          "p25": 5,
+          "median": 10,
+          "p75": 16
+        },
+        "analogsUsedWhenAnswered": {
+          "n": 978,
+          "p25": 50,
+          "median": 50,
+          "p75": 50
+        },
+        "requiredAnalogs": 20,
+        "usualErrorAnswered": 0.018581923727794478,
+        "usualErrorRefused": 0.019842978491506236
+      },
+      "comparisons": [
+        {
+          "baseline": "zero",
+          "points": 978,
+          "coreMae": 0.01896604172329657,
+          "baselineMae": 0.018555854917260944,
+          "skill": -0.022105519140164676,
+          "skillLow": -0.04258441496139156,
+          "skillHigh": -0.0013479739163250472,
+          "reading": "worse"
+        },
+        {
+          "baseline": "historical_median",
+          "points": 978,
+          "coreMae": 0.01896604172329657,
+          "baselineMae": 0.018581923727794478,
+          "skill": -0.020671594670660598,
+          "skillLow": -0.04110132028852799,
+          "skillHigh": -0.00033040390681305434,
+          "reading": "worse"
+        },
+        {
+          "baseline": "unconditional",
+          "points": 978,
+          "coreMae": 0.01896604172329657,
+          "baselineMae": 0.018582529074850952,
+          "skill": -0.020638345130568947,
+          "skillLow": -0.04216143202251583,
+          "skillHigh": -0.0009353135192109557,
+          "reading": "worse"
+        },
+        {
+          "baseline": "momentum",
+          "points": 978,
+          "coreMae": 0.01896604172329657,
+          "baselineMae": 0.018630211371301105,
+          "skill": -0.01802611603821025,
+          "skillLow": -0.039663189195664444,
+          "skillHigh": 0.0023760053045363896,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "price_ridge",
+          "points": 978,
+          "coreMae": 0.01896604172329657,
+          "baselineMae": 0.018610269230557933,
+          "skill": -0.0191169987027624,
+          "skillLow": -0.04055544670222299,
+          "skillHigh": 0.0027597547264846035,
+          "reading": "unclear"
+        }
+      ],
+      "interval80": {
+        "share": 0.7770961145194274,
+        "low": 0.7413087934560327,
+        "high": 0.8098159509202454,
+        "nominalInside": true
+      },
+      "otherModels": [
+        {
+          "model": "historical_median",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "momentum",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "price_ridge",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "unconditional",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "zero",
+          "answeredShare": 1,
+          "refusals": {}
+        }
+      ]
+    },
+    {
+      "name": "SYN.SPX.PROXY.1D-h20",
+      "instrument": "SYN.SPX.PROXY.1D",
+      "horizonSessions": 20,
+      "verdict": {
+        "code": "too_many_refusals",
+        "v1Status": "insufficient_data",
+        "v1Reason": "доля отказов 75%",
+        "text": "Оценить нельзя: ядро слишком часто отказывалось.",
+        "next": "Показывать обычный исторический диапазон. Если продолжать с ядром — один вариант v2 по новому протоколу. Пороги v1 не менять."
+      },
+      "answers": {
+        "points": 2838,
+        "answered": 718,
+        "answeredShare": 0.25299506694855534,
+        "independentOutcomes": 81,
+        "requiredOutcomes": 30,
+        "requiredAnsweredShare": 0.5
+      },
+      "refusals": {
+        "total": 2120,
+        "main": "regime_mismatch",
+        "byReason": [
+          {
+            "code": "regime_mismatch",
+            "count": 1709,
+            "shareOfPoints": 0.602184637068358
+          },
+          {
+            "code": "insufficient_analogs",
+            "count": 411,
+            "shareOfPoints": 0.14482029598308668
+          }
+        ],
+        "byRegime": [
+          {
+            "regime": "flat/high",
+            "points": 678,
+            "share": 0.23890063424947147,
+            "answered": 348,
+            "refusals": {
+              "regime_mismatch": 258,
+              "insufficient_analogs": 72
+            },
+            "regimeMatch": {
+              "n": 258,
+              "p25": 0.3,
+              "median": 0.37,
+              "p75": 0.44
+            }
+          },
+          {
+            "regime": "flat/normal",
+            "points": 548,
+            "share": 0.19309372797744892,
+            "answered": 144,
+            "refusals": {
+              "regime_mismatch": 392,
+              "insufficient_analogs": 12
+            },
+            "regimeMatch": {
+              "n": 392,
+              "p25": 0.34,
+              "median": 0.4,
+              "p75": 0.44
+            }
+          },
+          {
+            "regime": "flat/low",
+            "points": 511,
+            "share": 0.18005637773079633,
+            "answered": 224,
+            "refusals": {
+              "regime_mismatch": 267,
+              "insufficient_analogs": 20
+            },
+            "regimeMatch": {
+              "n": 267,
+              "p25": 0.265,
+              "median": 0.34,
+              "p75": 0.42
+            }
+          },
+          {
+            "regime": "down/low",
+            "points": 291,
+            "share": 0.10253699788583509,
+            "answered": 1,
+            "refusals": {
+              "regime_mismatch": 163,
+              "insufficient_analogs": 127
+            },
+            "regimeMatch": {
+              "n": 163,
+              "p25": 0.18,
+              "median": 0.25,
+              "p75": 0.305
+            }
+          },
+          {
+            "regime": "down/normal",
+            "points": 200,
+            "share": 0.07047216349541931,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 151,
+              "insufficient_analogs": 49
+            },
+            "regimeMatch": {
+              "n": 151,
+              "p25": 0.06,
+              "median": 0.12,
+              "p75": 0.18
+            }
+          },
+          {
+            "regime": "up/normal",
+            "points": 184,
+            "share": 0.06483439041578576,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 162,
+              "insufficient_analogs": 22
+            },
+            "regimeMatch": {
+              "n": 162,
+              "p25": 0.08,
+              "median": 0.125,
+              "p75": 0.19
+            }
+          },
+          {
+            "regime": "up/low",
+            "points": 160,
+            "share": 0.05637773079633545,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 149,
+              "insufficient_analogs": 11
+            },
+            "regimeMatch": {
+              "n": 149,
+              "p25": 0.1,
+              "median": 0.16,
+              "p75": 0.22
+            }
+          },
+          {
+            "regime": "up/high",
+            "points": 137,
+            "share": 0.04827343199436223,
+            "answered": 0,
+            "refusals": {
+              "regime_mismatch": 102,
+              "insufficient_analogs": 35
+            },
+            "regimeMatch": {
+              "n": 102,
+              "p25": 0.08,
+              "median": 0.1,
+              "p75": 0.14
+            }
+          },
+          {
+            "regime": "down/high",
+            "points": 129,
+            "share": 0.045454545454545456,
+            "answered": 1,
+            "refusals": {
+              "regime_mismatch": 65,
+              "insufficient_analogs": 63
+            },
+            "regimeMatch": {
+              "n": 65,
+              "p25": 0.16,
+              "median": 0.19,
+              "p75": 0.26
+            }
+          }
+        ],
+        "regimeMatch": {
+          "n": 1709,
+          "p25": 0.16,
+          "median": 0.28,
+          "p75": 0.39
+        },
+        "requiredRegimeMatch": 0.5,
+        "analogsFoundWhenRefused": {
+          "n": 411,
+          "p25": 7,
+          "median": 11,
+          "p75": 15
+        },
+        "analogsUsedWhenAnswered": {
+          "n": 718,
+          "p25": 34,
+          "median": 50,
+          "p75": 50
+        },
+        "requiredAnalogs": 20,
+        "usualErrorAnswered": 0.04476392170574529,
+        "usualErrorRefused": 0.04226201722303421
+      },
+      "comparisons": [
+        {
+          "baseline": "zero",
+          "points": 718,
+          "coreMae": 0.04587955933187615,
+          "baselineMae": 0.044692489492388944,
+          "skill": -0.026560835007621852,
+          "skillLow": -0.05726481302218895,
+          "skillHigh": 0.005096159933834547,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "historical_median",
+          "points": 718,
+          "coreMae": 0.04587955933187615,
+          "baselineMae": 0.04476392170574529,
+          "skill": -0.024922696305845315,
+          "skillLow": -0.053229403161666515,
+          "skillHigh": 0.0012531994003115762,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "unconditional",
+          "points": 718,
+          "coreMae": 0.04587955933187615,
+          "baselineMae": 0.044647791070285985,
+          "skill": -0.027588559972678173,
+          "skillLow": -0.05743275955507337,
+          "skillHigh": 0.001816356830040975,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "momentum",
+          "points": 718,
+          "coreMae": 0.04587955933187615,
+          "baselineMae": 0.04475835729390937,
+          "skill": -0.025050115905826065,
+          "skillLow": -0.051728283902554247,
+          "skillHigh": 0.0007019369946899223,
+          "reading": "unclear"
+        },
+        {
+          "baseline": "price_ridge",
+          "points": 718,
+          "coreMae": 0.04587955933187615,
+          "baselineMae": 0.04380148433729488,
+          "skill": -0.04744302678372714,
+          "skillLow": -0.08679765062960644,
+          "skillHigh": -0.010551086915919994,
+          "reading": "worse"
+        }
+      ],
+      "interval80": {
+        "share": 0.7409470752089137,
+        "low": 0.66991643454039,
+        "high": 0.807799442896936,
+        "nominalInside": true
+      },
+      "otherModels": [
+        {
+          "model": "historical_median",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "momentum",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "price_ridge",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "unconditional",
+          "answeredShare": 1,
+          "refusals": {}
+        },
+        {
+          "model": "zero",
+          "answeredShare": 1,
+          "refusals": {}
+        }
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "M1",
+      "title": "Искать похожие дни сразу в том же состоянии рынка",
+      "kind": "model",
+      "metric": "mae",
+      "change": "Сначала оставить дни с тем же состоянием рынка, потом выбирать ближайшие. Сейчас состояние проверяется после отбора.",
+      "unchanged": "Признаки, расстояние, минимум аналогов.",
+      "rejectIf": "Аналогов в одном состоянии не хватает и отказов не становится меньше, или ошибка не ниже простых моделей.",
+      "cells": [
+        "SYN.BTCUSDT.SPOT.1D-h1",
+        "SYN.BTCUSDT.SPOT.1D-h5",
+        "SYN.BTCUSDT.SPOT.1D-h20",
+        "SYN.SPX.PROXY.1D-h1",
+        "SYN.SPX.PROXY.1D-h5",
+        "SYN.SPX.PROXY.1D-h20"
+      ],
+      "because": "Ядро нашло похожие дни, но отказалось в 50–70% точек: в том же состоянии рынка была только часть из них — обычно 28–32% при требовании 50%."
+    },
+    {
+      "id": "M2",
+      "title": "Не отказываться из-за состояния рынка",
+      "kind": "model",
+      "metric": "mae",
+      "change": "Убрать проверку состояния из условий отказа и показывать совпадение как пометку к прогнозу. Это замена M1, а не добавление к нему.",
+      "unchanged": "Признаки, расстояние, минимум аналогов.",
+      "rejectIf": "На точках, где v1 отказывался, ошибка не ниже простых моделей.",
+      "cells": [
+        "SYN.BTCUSDT.SPOT.1D-h1",
+        "SYN.BTCUSDT.SPOT.1D-h5",
+        "SYN.BTCUSDT.SPOT.1D-h20",
+        "SYN.SPX.PROXY.1D-h1",
+        "SYN.SPX.PROXY.1D-h5",
+        "SYN.SPX.PROXY.1D-h20"
+      ],
+      "because": "Ядро нашло похожие дни, но отказалось в 50–70% точек: в том же состоянии рынка была только часть из них — обычно 28–32% при требовании 50%."
+    },
+    {
+      "id": "M3",
+      "title": "Сравнивать дни по меньшему числу признаков",
+      "kind": "model",
+      "metric": "mae",
+      "change": "Сократить шесть пересекающихся признаков до трёх: движение, колебания, просадка. Состав записать до расчёта.",
+      "unchanged": "Предел расстояния и минимум аналогов.",
+      "rejectIf": "Аналогов больше, а ошибка не ниже простых моделей: значит, похожесть стала формальной.",
+      "cells": [
+        "SYN.BTCUSDT.SPOT.1D-h20"
+      ],
+      "because": "До минимума не хватает немного: обычно найдено 14 из 20."
+    },
+    {
+      "id": "P2",
+      "title": "При отказе показывать обычный исторический диапазон",
+      "kind": "product",
+      "metric": null,
+      "change": "Вместо пустого ответа давать историческую медиану и диапазон с пометкой «обычный диапазон, похожих дней не нашлось». Точность ядра по-прежнему считать без этих точек.",
+      "unchanged": "Модель и её метрики.",
+      "rejectIf": "Диапазон на точках отказа заметно расходится с обещанной долей попаданий.",
+      "cells": [
+        "SYN.BTCUSDT.SPOT.1D-h1",
+        "SYN.BTCUSDT.SPOT.1D-h5",
+        "SYN.BTCUSDT.SPOT.1D-h20",
+        "SYN.SPX.PROXY.1D-h1",
+        "SYN.SPX.PROXY.1D-h5",
+        "SYN.SPX.PROXY.1D-h20"
+      ],
+      "because": "Ядро молчит в 52–87% случаев."
+    },
+    {
+      "id": "M5",
+      "title": "Поправить ширину диапазона по прошлым ошибкам",
+      "kind": "model",
+      "metric": "coverage80",
+      "change": "Менять ширину по ошибкам прошлых окон обучения, не заглядывая в проверяемое окно.",
+      "unchanged": "Точка прогноза и условия отказа.",
+      "rejectIf": "Попадания в диапазон 80% не становятся ближе к 80%.",
+      "cells": [
+        "SYN.BTCUSDT.SPOT.1D-h1",
+        "SYN.BTCUSDT.SPOT.1D-h5",
+        "SYN.SPX.PROXY.1D-h1"
+      ],
+      "because": "В диапазон 80% попало 71–78% исходов, и расхождение больше погрешности."
+    }
+  ],
+  "comparisonPlan": {
+    "status": "draft",
+    "requires": [
+      "Максим подтверждает вариант",
+      "новый файл протокола v2 с закреплённым хешем до первого расчёта",
+      "протокол v1 остаётся без изменений"
+    ],
+    "first": "M1",
+    "later": [
+      "M2",
+      "M3",
+      "M5"
+    ],
+    "sameFor": [
+      "версия данных",
+      "границы окон, purge и embargo",
+      "простые модели",
+      "точки сравнения",
+      "граница holdout"
+    ],
+    "primaryMetric": "MAE на общих точках против каждой простой модели; один вариант, без сочетаний",
+    "guards": [
+      "доля ответов не ниже 50%",
+      "попадания в диапазон 80% не хуже, чем у v1",
+      "отдельно: точки, где v1 ответил, и точки, где отказался",
+      "аудит утечек пройден"
+    ],
+    "comparisonsV1": 24,
+    "comparisonsAdded": 6,
+    "pThreshold": 0.0016666666666666668,
+    "acceptIf": "вариант точнее всех простых моделей с поправкой на все проверки и проходит все ограничения",
+    "stopIf": "вариант не прошёл, а следующий Максим не выбрал: аналоги в прогноз не брать, оставить обычный исторический диапазон",
+    "limits": [
+      "Гипотезы найдены на том же периоде, поэтому успех v2 на нём — предварительный.",
+      "Подтвердить его может только однократное открытие holdout по решению Максима или новые данные."
+    ]
+  }
+}
