@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Проверка прогнозов</title>
+<style>
+:root{--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--forecast:#257de0;--fact:#f47230;--warn:#fbb315;--crit:#dc3c3d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--forecast:#338ced;--fact:#e76624;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 4px}p{margin:4px 0}
+.muted{color:var(--ink2)}.small{font-size:13px}
+.banner{border-left:4px solid var(--warn);background:var(--surface);padding:10px 14px;margin:14px 0}
+.banner.stop{border-color:var(--crit)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:18px 0}
+label{display:grid;gap:3px;font-size:13px;color:var(--ink2)}
+select,input,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:6px 9px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--forecast);outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:14px 16px}
+.tile b{display:block;font-size:26px;font-weight:600;margin:2px 0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;margin-top:14px;align-items:start}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend i.band{height:11px;opacity:.22}.legend i.tick{width:2px;height:11px;background:var(--ink2)}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
+svg text{fill:var(--ink2);font-size:12px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{color:var(--ink2);font-weight:500}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.wide{white-space:normal;min-width:260px}
+tr[data-k]{cursor:pointer}tr[data-k]:hover,tr.on{background:var(--page)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0;font-size:14px}
+dt{color:var(--ink2)}dd{margin:0;overflow-wrap:anywhere}
+code{font-size:12px;overflow-wrap:anywhere}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:7px 10px;font-size:13px;box-shadow:0 2px 10px #0003;z-index:5}
+.pager{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.pager label{display:flex;gap:6px;align-items:center}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="tip" hidden></div>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const { report, models, rows } = JSON.parse(document.getElementById("data").textContent);
+const app = document.getElementById("app");
+const tip = document.getElementById("tip");
+const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const pct = (v, d = 2) => (v == null ? "—" : `${(v * 100).toFixed(d).replace(".", ",")}%`);
+const signed = (v) => (v == null ? "—" : `${v > 0 ? "+" : ""}${pct(v)}`);
+const day = (iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+const sessions = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "сессия" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 > 20) ? "сессии" : "сессий"}`;
+const MODEL = { zero: "нулевой прогноз", historical_median: "историческая медиана", unconditional: "историческая частота", momentum: "momentum", price_ridge: "регрессия по ценам", ts_analogs: "ядро: аналоги" };
+const KIND = { synthetic: "синтетика", reconstructed: "восстановлено расчётом", recorded: "записано (point-in-time)" };
+const REASON = { regime_mismatch: "у аналогов другой режим рынка", insufficient_analogs: "мало похожих эпизодов", insufficient_history: "мало истории", missing_features: "не хватает признаков" };
+const EXCLUDED = { unresolved: "исход ещё не известен к границе holdout", stale_at_origin: "нет свежей цены", last_session_unavailable: "последнее закрытие ещё не опубликовано", missing_at_horizon: "нет цены в день исхода", stale_at_horizon: "цена исхода устарела", withdrawn_at_horizon: "цена исхода отозвана", withdrawn_at_origin: "опорная цена отозвана" };
+const REGIME = { trend_up: "рост", trend_down: "падение", trend_flat: "без тренда", vol_high: "высокая волатильность", vol_low: "низкая волатильность", rising: "растёт", falling: "падает", flat: "без изменений", unknown: "неизвестно" };
+const VERDICT = { preliminary_dev_only: "предварительно лучше эталонов", not_proven: "не доказано", insufficient_data: "мало данных", not_applicable: "не оценивается", suspect_leakage: "подозрение на утечку", invalid_leakage: "утечка" };
+const name = (m) => MODEL[m] ?? m;
+const reason = (r) => r.split("+").map((x) => REASON[x] ?? x).join("; ");
+const regime = (r) => r.split("/").map((x) => REGIME[x] ?? x).join(", ");
+const refused = (f) => typeof f === "string";
+
+/* Метрики считаются так же, как на стенде: отказ — не ноль, нулевой прогноз направления не имеет. */
+function score(points, m) {
+  const errors = [], hits = [], inside = [], reasons = {};
+  let no = 0;
+  for (const p of points) {
+    const f = p.f[m];
+    if (refused(f)) { no++; reasons[f] = (reasons[f] ?? 0) + 1; continue; }
+    if (f[0] != null) {
+      errors.push(Math.abs(f[0] - p.y));
+      if (f[0] !== 0 && p.y !== 0) hits.push(f[0] > 0 === p.y > 0 ? 1 : 0);
+    }
+    if (f[3] != null) inside.push(f[3] <= p.y && p.y <= f[4] ? 1 : 0);
+  }
+  const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  return { n: points.length - no, total: points.length, refused: points.length ? no / points.length : null, mae: mean(errors), direction: mean(hits), coverage: mean(inside), reasons };
+}
+window.score = score;
+
+const table = (head, body, attrs = () => "") =>
+  `<div class="wrap"><table><thead><tr>${head.map(([t, c]) => `<th class="${c ?? ""}">${t}</th>`).join("")}</tr></thead><tbody>${body.map((r, i) => `<tr ${attrs(i)}>${r.map((v, j) => `<td class="${head[j][1] ?? ""}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+
+const holdoutNote = () => `<p><b>Финальный holdout закрыт.</b> <span class="muted">Данных с ${day(report.holdout.start)} на экране нет: их не было и в расчёте.</span></p>`;
+
+if (!report) {
+  document.title = "Проверка прогнозов: отчёта нет";
+  app.innerHTML = `<h1>Отчёта ещё нет</h1><p>Сначала импортируйте файлы и выполните <code>npm run research:validate</code>, затем снова <code>npm run research:view</code>.</p><p class="muted">Посмотреть экран на придуманных данных: <code>npm run research:validate -- --synthetic</code>, затем <code>npm run research:view -- --synthetic</code>.</p>`;
+} else start();
+
+function start() {
+  const synthetic = report.dataClass === "synthetic";
+  const cells = report.cells;
+  const instruments = [...new Set(cells.map((c) => c.instrument))];
+  const kinds = [...new Set(rows.map((r) => r.e))];
+  const title = (id) => (/BTC/.test(id) ? "BTC/USDT, спот" : /SPX/.test(id) ? "S&P 500 (SPY)" : id);
+  let head = `<h1>Проверка прогнозов на истории</h1><p class="muted small">Протокол ${esc(report.protocol.id)}, расчёт ${esc(report.run.generatedAt.slice(0, 16).replace("T", " "))} UTC. Только просмотр: экран ничего не считает заново и не торгует.</p>`;
+  if (synthetic) head += `<div class="banner stop" id="mode"><b>Тестовый режим: синтетические данные.</b> Цены придуманы генератором, о рынке этот экран ничего не говорит.</div>`;
+  else head += `<div class="banner" id="mode"><b>Настоящие данные: ${esc(kinds.map((k) => KIND[k]).join(", ") || "точек нет")}.</b>${kinds.includes("reconstructed") ? " Моменты публикации посчитаны по правилу; пересматривал ли источник значения раньше, неизвестно." : ""}</div>`;
+  if (report.blockers.length) head += `<div class="banner stop"><b>Нет данных:</b> ${report.blockers.map((b) => `${esc(b.series)} (${b.role === "instrument" ? "инструмент" : "контекст"})`).join(", ")}. Числа вместо них не подставлены.</div>`;
+  if (!cells.length) { app.innerHTML = `${head}${holdoutNote()}<div class="card"><h2>Показывать нечего</h2><p>Ни для одного инструмента нет импортированных файлов. Импорт описан в docs/LOCAL-MAC.md.</p></div>`; return; }
+
+  const state = { i: instruments[0], h: null, m: models.includes("ts_analogs") ? "ts_analogs" : models[0], from: "", to: "", key: null, page: 0, only: false };
+  const horizons = () => cells.filter((c) => c.instrument === state.i).map((c) => c.h);
+  state.h = horizons().includes(5) ? 5 : horizons()[0];
+  const cellRows = () => rows.filter((r) => r.i === state.i && r.h === state.h);
+  const bounds = () => { const a = cellRows(); return a.length ? [a[0].t.slice(0, 10), a.at(-1).t.slice(0, 10)] : ["", ""]; };
+  const lastYear = () => { const [a, b] = bounds(); const y = b ? `${b.slice(0, 4) - 1}${b.slice(4)}` : ""; return [y > a ? y : a, b]; };
+  [state.from, state.to] = lastYear();
+
+  const option = (v, text, on) => `<option value="${esc(v)}" ${on ? "selected" : ""}>${esc(text)}</option>`;
+  app.innerHTML = `${head}${holdoutNote()}
+    <form class="filters" onsubmit="return false">
+      <label>Актив<select id="i">${instruments.map((x) => option(x, title(x), x === state.i)).join("")}</select></label>
+      <label>Горизонт<select id="h"></select></label>
+      <label>Модель<select id="m">${models.map((x) => option(x, name(x), x === state.m)).join("")}</select></label>
+      <label>С<input type="date" id="from"></label><label>По<input type="date" id="to"></label>
+      <button type="button" id="year">Последний год</button><button type="button" id="all">Весь период</button>
+    </form>
+    <div id="view"></div>`;
+  const $ = (id) => document.getElementById(id);
+  const sync = () => {
+    $("h").innerHTML = horizons().map((h) => option(h, sessions(h), h === state.h)).join("");
+    [$("from").value, $("to").value] = [state.from, state.to];
+    const [a, b] = bounds();
+    for (const id of ["from", "to"]) [$(id).min, $(id).max] = [a, b];
+  };
+  const change = (patch) => { Object.assign(state, { key: null, page: 0 }, patch); sync(); draw(); };
+  $("i").onchange = (e) => { state.i = e.target.value; const hs = horizons(); change({ h: hs.includes(state.h) ? state.h : hs[0] }); };
+  $("h").onchange = (e) => change({ h: Number(e.target.value) });
+  $("m").onchange = (e) => { state.m = e.target.value; state.page = 0; draw(); };
+  $("from").onchange = (e) => change({ from: e.target.value });
+  $("to").onchange = (e) => change({ to: e.target.value });
+  $("year").onclick = () => { const [from, to] = lastYear(); change({ from, to }); };
+  $("all").onclick = () => { const [from, to] = bounds(); change({ from, to }); };
+  sync();
+  draw();
+
+  function draw() {
+    const points = cellRows().filter((r) => (!state.from || r.t.slice(0, 10) >= state.from) && (!state.to || r.t.slice(0, 10) <= state.to));
+    const cell = cells.find((c) => c.instrument === state.i && c.h === state.h);
+    const m = models.indexOf(state.m);
+    if (!points.length) {
+      $("view").innerHTML = `<div class="card" id="empty"><h2>В этом периоде точек нет</h2><p>Выберите другой период: прогнозы есть с ${bounds()[0] ? day(bounds()[0]) : "—"} по ${bounds()[1] ? day(bounds()[1]) : "—"}.</p></div>`;
+      return;
+    }
+    const s = score(points, m);
+    const common = points.filter((p) => p.f.every((f) => !refused(f)));
+    const tile = (id, label, value, note) => `<div class="card tile" id="${id}"><span class="muted small">${label}</span><b>${value}</b><span class="muted small">${note}</span></div>`;
+    const own = models.map((_, k) => score(points, k));
+    const same = models.map((_, k) => score(common, k));
+    const verdicts = cell.verdicts[state.m];
+    $("view").innerHTML = `
+      <div class="tiles">
+        ${tile("t-mae", "Средняя ошибка (MAE)", pct(s.mae), `${s.n} прогнозов из ${s.total} точек`)}
+        ${tile("t-dir", "Верный знак", pct(s.direction, 1), state.m === "zero" ? "у нулевого прогноза знака нет" : "50% — как монета")}
+        ${tile("t-cov", "Факт внутри интервала 80%", pct(s.coverage, 1), "у точных интервалов — около 80%")}
+        ${tile("t-ref", "Отказы", pct(s.refused, 1), Object.entries(s.reasons).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(reason(k))}: ${n}`).join("; ") || "отказов нет")}
+      </div>
+      <div class="cols"><div class="stack">
+        <div class="card"><h2>Доходность за ${sessions(state.h)}: прогноз и факт</h2>
+          <div class="legend"><span><i style="background:var(--fact)"></i>факт</span><span><i style="background:var(--forecast)"></i>прогноз: ${esc(name(state.m))}</span><span><i class="band" style="background:var(--forecast)"></i>интервал 80%</span><span><i class="tick"></i>отказ</span></div>
+          <div id="c1"></div><p class="muted small">Лог-доходность от последнего закрытия. Соседние точки перекрываются, если горизонт длиннее сессии. Клик по графику открывает точку.</p></div>
+        <div class="card"><h2>Ошибка прогноза, модуль</h2>${s.n ? `<div id="c2"></div>` : `<p class="muted">Модель отказалась на всех точках периода: ошибок нет.</p>`}</div>
+        <div class="card" id="compare"><h2>Модели на одинаковых датах</h2>
+          <p class="muted small">Только точки, где ответили все модели: ${common.length} из ${points.length}. Справа — каждая модель на своих точках: эти числа между собой не сравнивать.</p>
+          ${table([["модель"], ["MAE", "n"], ["верный знак", "n"], ["покр. 80%", "n"], ["своих точек", "n"], ["MAE на своих", "n"], ["отказы", "n"]], models.map((x, k) => [`${x === state.m ? "<b>" : ""}${esc(name(x))}${x === state.m ? "</b>" : ""}`, pct(same[k].mae), pct(same[k].direction, 1), pct(same[k].coverage, 1), own[k].n, pct(own[k].mae), pct(own[k].refused, 1)]))}
+          ${common.length ? "" : `<p class="muted">Общих точек нет — сравнивать не на чем.</p>`}
+          ${verdicts ? `<p class="small">Вердикт за весь период проверки: ошибка — <b>${esc(VERDICT[verdicts.mae.status] ?? verdicts.mae.status)}</b> (${esc(verdicts.mae.reason)}); Brier — ${esc(VERDICT[verdicts.brier.status] ?? verdicts.brier.status)}.</p>` : `<p class="muted small">Эта модель — эталон, вердикта для неё нет.</p>`}</div>
+        <div class="card" id="points"></div>
+      </div>
+      <aside class="card" id="detail" aria-live="polite"></aside></div>
+      <div class="card" style="margin-top:14px"><h2>Происхождение и качество данных</h2>${provenance(cell)}</div>`;
+    const select = (k) => { state.key = points[k].t; list(); detail(points[k]); mark(); };
+    const marks = [];
+    const mark = () => marks.forEach((f) => f(points.findIndex((p) => p.t === state.key)));
+    const pick = (f) => (f == null || refused(f) ? null : f[0]);
+    chart($("c1"), points, { height: 300, zero: true, select, marks, ticks: points.map((p) => refused(p.f[m])), band: points.map((p) => (refused(p.f[m]) || p.f[m][3] == null ? null : [p.f[m][3], p.f[m][4]])), lines: [{ color: "var(--fact)", v: points.map((p) => p.y) }, { color: "var(--forecast)", v: points.map((p) => pick(p.f[m])), dots: true }] });
+    if (s.n) chart($("c2"), points, { height: 170, floor: true, select, marks, lines: [{ color: "var(--forecast)", v: points.map((p) => (pick(p.f[m]) == null ? null : Math.abs(pick(p.f[m]) - p.y))), dots: true }] });
+    list();
+    detail(points.find((p) => p.t === state.key));
+    mark();
+
+    function list() {
+      const shown = points.map((p, k) => [p, k]).filter(([p]) => !state.only || refused(p.f[m])).reverse();
+      const size = 12, pages = Math.max(1, Math.ceil(shown.length / size));
+      state.page = Math.min(state.page, pages - 1);
+      const part = shown.slice(state.page * size, (state.page + 1) * size);
+      $("points").innerHTML = `<h2>Точки</h2>${part.length ? table([["дата прогноза"], ["прогноз", "n"], ["факт", "n"], ["ошибка", "n"], ["данные"], ["отказ"]], part.map(([p]) => { const f = p.f[m], no = refused(f); return [day(p.t), no ? "—" : signed(f[0]), signed(p.y), no || f[0] == null ? "—" : pct(Math.abs(f[0] - p.y)), esc(KIND[p.e]), no ? esc(reason(f)) : ""]; }), (n) => `data-k="${part[n][1]}" tabindex="0" class="${part[n][0].t === state.key ? "on" : ""}"`) : `<p class="muted">Отказов в этом периоде нет.</p>`}
+        <div class="pager"><button type="button" id="prev" ${state.page ? "" : "disabled"}>Новее</button><button type="button" id="next" ${state.page < pages - 1 ? "" : "disabled"}>Старше</button><span class="muted small">${state.page + 1} из ${pages}</span><label><input type="checkbox" id="only" ${state.only ? "checked" : ""}>только отказы</label></div>`;
+      for (const tr of $("points").querySelectorAll("tr[data-k]")) {
+        tr.onclick = () => select(Number(tr.dataset.k));
+        tr.onkeydown = (e) => { if (e.key === "Enter") tr.onclick(); };
+      }
+      $("prev").onclick = () => { state.page--; list(); };
+      $("next").onclick = () => { state.page++; list(); };
+      $("only").onchange = (e) => { state.only = e.target.checked; state.page = 0; list(); };
+    }
+
+    function detail(p) {
+      if (!p) { $("detail").innerHTML = `<h2>Подробности</h2><p class="muted">Выберите точку на графике или в таблице.</p>`; return; }
+      const f = p.f[m], b = state.m === "ts_analogs" ? p.b : null;
+      const line = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+      const band = (i) => (f[i] == null ? "—" : `${signed(f[i])} … ${signed(f[i + 1])}`);
+      $("detail").innerHTML = `<h2>Прогноз от ${day(p.t)}</h2><p class="muted small">${esc(title(p.i))}, ${sessions(p.h)}, ${esc(name(state.m))}</p>
+        ${refused(f) ? `<div class="banner"><b>Отказ.</b> ${esc(reason(f))}.${(b?.reasons ?? []).map((x) => `<br><span class="small">${esc(x.detail)}</span>`).join("")}</div>` : `<dl>${line("Прогноз", `<b>${signed(f[0])}</b>`)}${line("Интервал 50%", band(1))}${line("Интервал 80%", band(3))}${line("Интервал 90%", band(5))}${line("Вероятность роста", f[7] == null ? "нет: модель не калибрована" : pct(f[7], 1))}${b?.raw ? line("Доля выросших аналогов", `${pct(b.raw[0], 1)} из ${b.raw[1]}, не вероятность`) : ""}</dl>`}
+        <dl>${line("Факт", `<b>${signed(p.y)}</b>`)}${refused(f) || f[0] == null ? "" : line("Ошибка", pct(Math.abs(f[0] - p.y)))}${refused(f) || f[3] == null ? "" : line("Внутри 80%", f[3] <= p.y && p.y <= f[4] ? "да" : "нет")}${line("Прогноз на момент", `${esc(p.t.slice(0, 16).replace("T", " "))} UTC`)}${line("Факт известен", p.known ? `${esc(p.known.slice(0, 16).replace("T", " "))} UTC` : "—")}${line("Режим рынка", esc(regime(p.r)))}${p.c ? line("Реальная ставка", esc(regime(p.c))) : ""}${line("Данные", esc(KIND[p.e]))}</dl>
+        ${b ? `<h2>Основания</h2><dl>${line("Опорная цена", `<code>${esc(b.anchor)}</code>`)}${line("Эпизодов подошло", b.eligible)}${line("Обучение до", esc(b.until.slice(0, 10)))}${Object.entries(b.context).map(([k, v]) => line("Не учтено", `<code>${esc(v ?? `${k}: нет значения`)}</code>`)).join("")}${line("Настройки ядра", `<code>${esc(b.config)}</code>`)}</dl>${b.analogs ? `<details><summary>Аналоги: ${b.analogs.length}, дата и версия цены</summary>${b.analogs.map(([x, y]) => `<p><code>${esc(x)} → ${esc(y)}</code></p>`).join("")}</details>` : ""}` : ""}`;
+    }
+  }
+
+  function provenance(cell) {
+    const series = [...new Map(report.datasets.flatMap((d) => d.series).map((s) => [s.id, s])).values()];
+    return `${table([["ряд"], ["источник"], ["период"], ["версий", "n"], ["записано", "n"], ["восстановлено", "n"], ["отзывов", "n"], ["пропусков", "n"], ["файлов", "n"]], series.map((s) => [esc(s.id), esc(s.source), `${esc(s.firstDate ?? "—")} — ${esc(s.lastDate ?? "—")}`, s.versions, s.recorded.source + s.recorded.received, s.reconstructed, s.withdrawals, s.missing.length, s.files.length]))}
+      <p class="muted small">«Записано» — момент публикации назвал источник или это время получения. «Восстановлено» — момент посчитан по правилу. Аудит утечек: ${cell.leakage ? "пройден" : "НЕ ПРОЙДЕН"}. Исключённые точки: ${Object.entries(cell.excluded).map(([k, n]) => `${esc(EXCLUDED[k] ?? k)} — ${n}`).join(", ") || "нет"}. Состояние базы: ${esc(report.receivedBy)}.</p>`;
+  }
+
+  function chart(box, points, { height, lines, band = [], ticks = [], zero, floor, select, marks }) {
+    const W = Math.max(320, box.clientWidth), L = 52, R = 10, T = 8, B = 24;
+    const values = [...lines.flatMap((l) => l.v), ...band.flat()].filter((v) => v != null);
+    let lo = floor ? 0 : Math.min(...values, zero ? 0 : Infinity), hi = Math.max(...values, zero ? 0 : -Infinity);
+    if (hi === lo) hi = lo + 0.01;
+    const raw = (hi - lo) / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((k) => k * p10).find((k) => k >= raw);
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const times = points.map((p) => Date.parse(p.t)), span = times.at(-1) - times[0] || 1;
+    const x = (k) => L + ((times[k] - times[0]) / span) * (W - L - R), y = (v) => T + ((hi - v) / (hi - lo)) * (height - T - B);
+    let out = "";
+    for (let v = lo; v <= hi + step / 2; v += step) out += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(${Math.abs(v) < step / 2 ? "--axis" : "--grid"})"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${((Math.abs(v) < step / 2 ? 0 : v) * 100).toFixed(step < 0.01 ? 1 : 0).replace(".", ",")}%</text>`;
+    const marksX = Math.max(2, Math.min(7, Math.floor((W - L) / 130)));
+    for (let k = 0; k < marksX; k++) { const t = new Date(times[0] + (span * k) / (marksX - 1)); out += `<text x="${L + ((W - L - R) * k) / (marksX - 1)}" y="${height - 6}" text-anchor="${k === 0 ? "start" : k === marksX - 1 ? "end" : "middle"}">${day(t.toISOString()).slice(3)}</text>`; }
+    // Отрезок рвётся на отказе: через него линия не проводится.
+    const runs = (a) => a.reduce((acc, v, k) => { if (v == null) acc.push([]); else acc.at(-1).push(k); return acc; }, [[]]).filter((r) => r.length);
+    for (const r of runs(band)) out += r.length > 1 ? `<path fill="var(--forecast)" opacity=".2" d="M${r.map((k) => `${x(k)},${y(band[k][1])}`).join("L")}L${[...r].reverse().map((k) => `${x(k)},${y(band[k][0])}`).join("L")}Z"/>` : `<line x1="${x(r[0])}" x2="${x(r[0])}" y1="${y(band[r[0]][0])}" y2="${y(band[r[0]][1])}" stroke="var(--forecast)" stroke-width="2" opacity=".3"/>`;
+    ticks.forEach((t, k) => { if (t) out += `<line x1="${x(k)}" x2="${x(k)}" y1="${height - B - 6}" y2="${height - B}" stroke="var(--ink2)" stroke-width="1"/>`; });
+    for (const l of lines) for (const r of runs(l.v)) {
+      if (r.length > 1) out += `<path fill="none" stroke="${l.color}" stroke-width="${points.length > 700 ? 1.2 : 2}" stroke-linejoin="round" d="M${r.map((k) => `${x(k)},${y(l.v[k])}`).join("L")}"/>`;
+      if (l.dots && (r.length === 1 || points.length <= 130)) out += r.map((k) => `<circle cx="${x(k)}" cy="${y(l.v[k])}" r="${points.length <= 130 ? 4 : 2.5}" fill="${l.color}" stroke="var(--surface)"/>`).join("");
+    }
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${height}" role="img" tabindex="0" aria-label="График по датам; те же числа — в таблице «Точки». Стрелки влево и вправо переключают точку.">${out}<line class="sel" y1="${T}" y2="${height - B}" stroke="var(--ink)" stroke-width="1.5" visibility="hidden"/><line class="hover" y1="${T}" y2="${height - B}" stroke="var(--ink2)" visibility="hidden"/></svg>`;
+    const svg = box.firstChild, hover = svg.querySelector(".hover"), chosen = svg.querySelector(".sel");
+    const at = (el, k) => { if (k < 0) return el.setAttribute("visibility", "hidden"); el.setAttribute("x1", x(k)); el.setAttribute("x2", x(k)); el.setAttribute("visibility", "visible"); };
+    marks.push((k) => at(chosen, k));
+    const nearest = (e) => { const r = svg.getBoundingClientRect(), t = times[0] + ((((e.clientX - r.left) / r.width) * W - L) / (W - L - R)) * span; let best = 0; times.forEach((v, k) => { if (Math.abs(v - t) < Math.abs(times[best] - t)) best = k; }); return best; };
+    svg.onpointermove = (e) => {
+      const k = nearest(e), p = points[k], f = p.f[models.indexOf(state.m)];
+      at(hover, k);
+      tip.innerHTML = `<b>${day(p.t)}</b><br>факт ${signed(p.y)}<br>${refused(f) ? `отказ: ${esc(reason(f))}` : `прогноз ${signed(f[0])}${f[3] == null ? "" : `<br>80%: ${signed(f[3])} … ${signed(f[4])}`}`}`;
+      tip.hidden = false;
+      tip.style.left = `${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)}px`; tip.style.top = `${e.clientY + 14}px`;
+    };
+    svg.onpointerleave = () => { tip.hidden = true; at(hover, -1); };
+    svg.onclick = (e) => select(nearest(e));
+    svg.onkeydown = (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; e.preventDefault(); const k = points.findIndex((p) => p.t === state.key); select(k < 0 ? points.length - 1 : Math.max(0, Math.min(points.length - 1, k + d))); };
+  }
+  addEventListener("resize", () => { clearTimeout(window.rt); window.rt = setTimeout(draw, 150); });
+}
+</script>
+</body>
+</html>
