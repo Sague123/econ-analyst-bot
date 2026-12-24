@@ -12,7 +12,7 @@ PostgreSQL ──readSnapshot(versions: all)──► loadDataset ──► comp
                                  └─► report.md, report.json, forecasts.jsonl, ledger.jsonl
 ```
 
-Код — `src/research/pipeline/`. Контракты частей: [данные](../src/marketdata/CONTRACT.md), [ядро](ANALYTICS-CONTRACT.md), [стенд](../experiments/market-validation/README.md). Пример отчёта — [research-demo/report.md](research-demo/report.md).
+Код — `src/research/pipeline/`. Контракты частей: [данные](../src/marketdata/CONTRACT.md), [ядро](ANALYTICS-CONTRACT.md), [стенд](../experiments/market-validation/README.md). Пример отчёта — [research-demo/report.md](research-demo/report.md), полный отчёт стенда к нему — [lab-report.md](research-demo/lab-report.md).
 
 ## Запуск на Windows (PowerShell)
 
@@ -34,7 +34,7 @@ $env:TEST_DATABASE_URL = "postgres://postgres:local@127.0.0.1:55432/postgres"
 npm run research:demo
 ```
 
-Отчёт: `experiments\market-validation\reports\research-demo\report.md`. Запуск создаёт свою базу и удаляет её. Python вызывается как `py`; другой путь задаёт переменная `PYTHON`. Убрать контейнер — `docker stop research-pg`.
+Отчёт: `experiments\market-validation\reports\research-demo\report.md`. Запуск занимает около трёх минут, создаёт свою базу и удаляет её. Повтор на том же коде даёт тот же отчёт, кроме раздела `run`. Python вызывается как `py`; другой путь задаёт переменная `PYTHON`. Убрать контейнер — `docker stop research-pg`.
 
 На Linux и macOS шаги те же, переменная задаётся через `export`, Python — `python3`.
 
@@ -54,7 +54,7 @@ npm run test:integration
 cd experiments/market-validation && python3 -m unittest discover -s tests -t .
 ```
 
-Интеграционным тестам нужны `TEST_DATABASE_URL` и Python: `research-pipeline.test.ts` запускает настоящий стенд с настоящим мостом.
+Интеграционным тестам нужны `TEST_DATABASE_URL` и Python: `research-pipeline.test.ts` запускает настоящий стенд с настоящим мостом. Не запускайте на одном сервере два прогона сразу или вместе с `research:demo`: один из тестов нарочно рвёт чужие соединения, а сборка `dist` у них общая.
 
 ## Что гарантирует адаптер
 

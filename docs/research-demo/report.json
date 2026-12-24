@@ -1,0 +1,950 @@
+{
+  "kind": "synthetic",
+  "run": {
+    "generatedAt": "2026-12-24T04:09:31.334Z",
+    "commit": "d3b6fdd433b154a0793404ece96280b0455b4aa6",
+    "uncommittedChanges": false,
+    "node": "v22.24.0",
+    "python": "3.13.18",
+    "platform": "linux"
+  },
+  "dataset": {
+    "from": "2023-07-01",
+    "asOf": "2026-12-01T01:00:00.000Z",
+    "receivedBy": "2026-12-01T01:00:00.000Z",
+    "sha256": "c300ac4ac1e197e46e7f5501f83bc7876423a60ce37e74973bd2d9e0e7e89d4d",
+    "calendarsSha256": "6db78830699d90f8abc350e1257f79e29b212e745d600f273644b12c2b680ba4",
+    "analyticsConfigSha256": "48f93e5004e3005452b7c2fb4f73cd006d78c58c2b281215b9847c47e74efc53",
+    "series": [
+      {
+        "id": "SYN_COIN",
+        "frequency": "session",
+        "calendar": "CRYPTO_24X7",
+        "role": "instrument",
+        "status": "partial",
+        "periods": 1248,
+        "versions": 1248,
+        "recorded": {
+          "source": 0,
+          "received": 0
+        },
+        "reconstructed": 1248,
+        "withdrawals": 0,
+        "firstDate": "2023-07-01",
+        "lastDate": "2026-11-30",
+        "missing": [
+          {
+            "date": "2026-02-10",
+            "reason": "absent"
+          }
+        ],
+        "pending": []
+      },
+      {
+        "id": "SYN_STOCK",
+        "frequency": "session",
+        "calendar": "SYN_EXCHANGE",
+        "role": "instrument",
+        "status": "complete",
+        "periods": 886,
+        "versions": 886,
+        "recorded": {
+          "source": 0,
+          "received": 0
+        },
+        "reconstructed": 886,
+        "withdrawals": 0,
+        "firstDate": "2023-07-03",
+        "lastDate": "2026-11-30",
+        "missing": [],
+        "pending": []
+      },
+      {
+        "id": "SYN_INDEX",
+        "frequency": "session",
+        "calendar": "SYN_EXCHANGE",
+        "role": "instrument",
+        "status": "complete",
+        "periods": 886,
+        "versions": 888,
+        "recorded": {
+          "source": 0,
+          "received": 2
+        },
+        "reconstructed": 886,
+        "withdrawals": 1,
+        "firstDate": "2023-07-03",
+        "lastDate": "2026-11-30",
+        "missing": [],
+        "pending": []
+      },
+      {
+        "id": "SYN_YIELD",
+        "frequency": "session",
+        "calendar": "SYN_EXCHANGE",
+        "role": "instrument",
+        "status": "complete",
+        "periods": 885,
+        "versions": 885,
+        "recorded": {
+          "source": 885,
+          "received": 0
+        },
+        "reconstructed": 0,
+        "withdrawals": 0,
+        "firstDate": "2023-07-03",
+        "lastDate": "2026-11-27",
+        "missing": [],
+        "pending": [
+          "2026-11-30"
+        ]
+      },
+      {
+        "id": "SYN_CPI",
+        "frequency": "monthly",
+        "calendar": "CRYPTO_24X7",
+        "role": "context",
+        "status": "complete",
+        "periods": 40,
+        "versions": 79,
+        "recorded": {
+          "source": 79,
+          "received": 0
+        },
+        "reconstructed": 0,
+        "withdrawals": 0,
+        "firstDate": "2023-07-01",
+        "lastDate": "2026-10-01",
+        "missing": [],
+        "pending": [
+          "2026-11-01"
+        ]
+      }
+    ]
+  },
+  "gate": {
+    "series": "SYN_INDEX",
+    "date": "2026-02-27",
+    "cutoffs": [
+      {
+        "cutoff": "2026-03-01T01:00:00.000Z",
+        "value": 99.406,
+        "ref": "md:SYN_INDEX:2026-02-27:r0",
+        "replayIdentical": true
+      },
+      {
+        "cutoff": "2026-03-03T01:00:00.000Z",
+        "value": null,
+        "ref": "md:SYN_INDEX:2026-02-27:r1",
+        "replayIdentical": true
+      },
+      {
+        "cutoff": "2026-03-06T01:00:00.000Z",
+        "value": 100.4001,
+        "ref": "md:SYN_INDEX:2026-02-27:r2",
+        "replayIdentical": true
+      }
+    ]
+  },
+  "analyticsConfig": {
+    "overrides": {
+      "benchmarks": [
+        "SYN_STOCK",
+        "SYN_YIELD"
+      ],
+      "analogs": {
+        "quantiles": [
+          0.05,
+          0.1,
+          0.25,
+          0.5,
+          0.75,
+          0.9,
+          0.95
+        ]
+      }
+    },
+    "defaultsSha256": "81536bc82b65e2eb6276942f38628f653874de06b01c10b2d11b3e677518aa83"
+  },
+  "analytics": [
+    {
+      "instrument": "SYN_COIN",
+      "anchorDate": "2026-11-30",
+      "anchorRef": "md:SYN_COIN:2026-11-30:r0",
+      "regime": {
+        "label": "flat/normal",
+        "trend": "flat",
+        "volatility": "normal",
+        "trendScore": {
+          "value": -0.7366102324312989,
+          "n": 60
+        },
+        "trendThreshold": 1,
+        "volatilityPercentile": {
+          "value": 0.3333333333333333,
+          "n": 252
+        },
+        "lowPercentile": 0.3333333333333333,
+        "highPercentile": 0.6666666666666666
+      },
+      "features": {
+        "return:1": {
+          "value": -0.004141487809960265,
+          "n": 2
+        },
+        "return:5": {
+          "value": -0.009533431776378776,
+          "n": 2
+        },
+        "return:20": {
+          "value": -0.05802207549029259,
+          "n": 2
+        },
+        "return:60": {
+          "value": -0.14311008180493812,
+          "n": 2
+        },
+        "vol:5": {
+          "value": 0.696230422635399,
+          "n": 5
+        },
+        "vol:20": {
+          "value": 0.5250627319021507,
+          "n": 20
+        },
+        "drawdown:60": {
+          "value": -0.22429919183038582,
+          "n": 60
+        },
+        "volume_ratio:20": {
+          "value": 1.0715261958997722,
+          "n": 20
+        },
+        "rs:5:SYN_STOCK": {
+          "value": -0.0321366660947201,
+          "n": 2
+        },
+        "rs:20:SYN_STOCK": {
+          "value": -0.03284029310583725,
+          "n": 2
+        },
+        "rs:60:SYN_STOCK": {
+          "value": 0.2763778906238781,
+          "n": 2
+        },
+        "corr:20:SYN_STOCK": {
+          "value": 0.11339989527440213,
+          "n": 20
+        },
+        "beta:20:SYN_STOCK": {
+          "value": 0.4712251367837253,
+          "n": 20
+        },
+        "corr:60:SYN_STOCK": {
+          "value": -0.027495421678921314,
+          "n": 60
+        },
+        "beta:60:SYN_STOCK": {
+          "value": -0.08716658421136826,
+          "n": 60
+        },
+        "corr:120:SYN_STOCK": {
+          "value": -0.048817330215819923,
+          "n": 120
+        },
+        "beta:120:SYN_STOCK": {
+          "value": -0.16220277326125235,
+          "n": 120
+        },
+        "rs:5:SYN_YIELD": {
+          "value": null,
+          "n": 0,
+          "reason": "not_applicable"
+        },
+        "rs:20:SYN_YIELD": {
+          "value": null,
+          "n": 0,
+          "reason": "not_applicable"
+        },
+        "rs:60:SYN_YIELD": {
+          "value": null,
+          "n": 0,
+          "reason": "not_applicable"
+        },
+        "corr:20:SYN_YIELD": {
+          "value": -0.10845472653173609,
+          "n": 20
+        },
+        "beta:20:SYN_YIELD": {
+          "value": -0.06703809960665578,
+          "n": 20
+        },
+        "corr:60:SYN_YIELD": {
+          "value": -0.056678104861482365,
+          "n": 60
+        },
+        "beta:60:SYN_YIELD": {
+          "value": -0.046943270212917415,
+          "n": 60
+        },
+        "corr:120:SYN_YIELD": {
+          "value": 0.046095541989975876,
+          "n": 120
+        },
+        "beta:120:SYN_YIELD": {
+          "value": 0.03957332477143876,
+          "n": 120
+        }
+      },
+      "analogs": {
+        "status": "refused",
+        "coverage": {
+          "episodes": 1242,
+          "eligible": 1173,
+          "eligibleShare": 0.9444444444444444,
+          "excluded": {
+            "features_unavailable": 67,
+            "outcome_unavailable": 2,
+            "no_session_in_horizon": 0
+          },
+          "firstEligible": "2023-08-31T01:00:00.000Z",
+          "lastEligible": "2026-11-24T01:00:00.000Z",
+          "withinMaxDistance": 642,
+          "selected": 50,
+          "regimeMatchShare": 0.26
+        },
+        "reasons": [
+          {
+            "code": "regime_mismatch",
+            "detail": "в режиме flat/normal доля аналогов 0.26, нужно от 0.5"
+          }
+        ]
+      }
+    },
+    {
+      "instrument": "SYN_INDEX",
+      "anchorDate": "2026-11-30",
+      "anchorRef": "md:SYN_INDEX:2026-11-30:r0",
+      "regime": {
+        "label": "flat/high",
+        "trend": "flat",
+        "volatility": "high",
+        "trendScore": {
+          "value": -0.4394276033432571,
+          "n": 60
+        },
+        "trendThreshold": 1,
+        "volatilityPercentile": {
+          "value": 0.7341269841269841,
+          "n": 252
+        },
+        "lowPercentile": 0.3333333333333333,
+        "highPercentile": 0.6666666666666666
+      },
+      "features": {
+        "return:1": {
+          "value": 0.003471338592696327,
+          "n": 2
+        },
+        "return:5": {
+          "value": -0.03268730445448498,
+          "n": 2
+        },
+        "return:20": {
+          "value": -0.07186183168275861,
+          "n": 2
+        },
+        "return:60": {
+          "value": -0.03114241316989963,
+          "n": 2
+        },
+        "vol:5": {
+          "value": 0.1457571649847179,
+          "n": 5
+        },
+        "vol:20": {
+          "value": 0.16682518648775815,
+          "n": 20
+        },
+        "drawdown:60": {
+          "value": -0.08984154520028209,
+          "n": 60
+        },
+        "volume_ratio:20": {
+          "value": null,
+          "n": 0,
+          "reason": "missing_volume"
+        },
+        "rs:5:SYN_STOCK": {
+          "value": -0.029637819575971225,
+          "n": 2
+        },
+        "rs:20:SYN_STOCK": {
+          "value": -0.026312345350244737,
+          "n": 2
+        },
+        "rs:60:SYN_STOCK": {
+          "value": 0.07242008245612563,
+          "n": 2
+        },
+        "corr:20:SYN_STOCK": {
+          "value": 0.25706165230208394,
+          "n": 20
+        },
+        "beta:20:SYN_STOCK": {
+          "value": 0.3682392713336564,
+          "n": 20
+        },
+        "corr:60:SYN_STOCK": {
+          "value": 0.19687773243685913,
+          "n": 60
+        },
+        "beta:60:SYN_STOCK": {
+          "value": 0.17023077618474253,
+          "n": 60
+        },
+        "corr:120:SYN_STOCK": {
+          "value": 0.0486251675894402,
+          "n": 120
+        },
+        "beta:120:SYN_STOCK": {
+          "value": 0.04426938782693612,
+          "n": 120
+        },
+        "rs:5:SYN_YIELD": {
+          "value": null,
+          "n": 0,
+          "reason": "not_applicable"
+        },
+        "rs:20:SYN_YIELD": {
+          "value": null,
+          "n": 0,
+          "reason": "not_applicable"
+        },
+        "rs:60:SYN_YIELD": {
+          "value": null,
+          "n": 0,
+          "reason": "not_applicable"
+        },
+        "corr:20:SYN_YIELD": {
+          "value": 0.3592717708360198,
+          "n": 20
+        },
+        "beta:20:SYN_YIELD": {
+          "value": 0.08388963577177892,
+          "n": 20
+        },
+        "corr:60:SYN_YIELD": {
+          "value": 0.05928303723159009,
+          "n": 60
+        },
+        "beta:60:SYN_YIELD": {
+          "value": 0.013642976715815993,
+          "n": 60
+        },
+        "corr:120:SYN_YIELD": {
+          "value": 0.09860786857480758,
+          "n": 120
+        },
+        "beta:120:SYN_YIELD": {
+          "value": 0.023010904124548,
+          "n": 120
+        }
+      },
+      "analogs": {
+        "status": "refused",
+        "coverage": {
+          "episodes": 881,
+          "eligible": 818,
+          "eligibleShare": 0.9284903518728718,
+          "excluded": {
+            "features_unavailable": 63,
+            "outcome_unavailable": 0,
+            "no_session_in_horizon": 0
+          },
+          "firstEligible": "2023-09-27T01:00:00.000Z",
+          "lastEligible": "2026-11-24T01:00:00.000Z",
+          "withinMaxDistance": 189,
+          "selected": 47,
+          "regimeMatchShare": 0.2553191489361702
+        },
+        "reasons": [
+          {
+            "code": "regime_mismatch",
+            "detail": "в режиме flat/high доля аналогов 0.26, нужно от 0.5"
+          }
+        ]
+      }
+    }
+  ],
+  "lab": {
+    "configHash": "3ca4f51df9dfd6375c72f42a0913f4c1de7d2f8ae1662dc415798e4ca60be1e4",
+    "dataSha256": "49b99523789d1d21e8c8bce840c842f3eb3fcb7d92018dda8246f83df34ca25d",
+    "config": {
+      "horizon_days": 7,
+      "embargo_days": 7,
+      "decision_hour_utc": 1,
+      "history_limit": 400,
+      "max_staleness_days": 5,
+      "min_train": 250,
+      "test_fold_days": 60,
+      "train_window_days": null,
+      "holdout_start": "2025-11-15",
+      "holdout_fraction": 0.2,
+      "seed": 7,
+      "bootstrap_samples": 2000,
+      "block_days": 28,
+      "alpha": 0.05,
+      "min_effective_n": 52,
+      "max_abstain_rate": 0.5,
+      "suspicious_skill": 0.3,
+      "calibration_bins": 10
+    },
+    "models": {
+      "zero": "1",
+      "historical_median": "1",
+      "unconditional": "1",
+      "price_ridge": "1",
+      "ts_analogs": "1+48f93e5004e3"
+    },
+    "multiplicity": {
+      "comparisons_in_run": 8,
+      "distinct_configs_on_this_data": 1,
+      "prior_holdout_openings": 0
+    },
+    "instruments": {
+      "SYN_COIN": {
+        "samples": 1240,
+        "excluded": {
+          "missing_at_horizon": 1,
+          "unresolved": 7
+        },
+        "leakageAudit": {
+          "passed": true,
+          "probes": 5,
+          "failures": []
+        },
+        "verdicts": {
+          "price_ridge": {
+            "mae": {
+              "status": "not_proven",
+              "reason": "на holdout нет значимого преимущества над всеми эталонами",
+              "p_threshold": 0.00625
+            },
+            "brier": {
+              "status": "not_proven",
+              "reason": "на holdout нет значимого преимущества над всеми эталонами",
+              "p_threshold": 0.00625
+            }
+          },
+          "ts_analogs": {
+            "mae": {
+              "status": "insufficient_data",
+              "reason": "неперекрывающихся исходов 9 < 52",
+              "p_threshold": 0.00625
+            },
+            "brier": {
+              "status": "insufficient_data",
+              "reason": "неперекрывающихся исходов 9 < 52",
+              "p_threshold": 0.00625
+            }
+          }
+        },
+        "stages": {
+          "development": {
+            "period": [
+              "2024-03-21T01:00:00+00:00",
+              "2025-11-07T01:00:00+00:00"
+            ],
+            "folds": 10,
+            "models": {
+              "zero": {
+                "n": 597,
+                "nTotal": 597,
+                "nEffective": 86,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.06435109548436424,
+                "brier": 0.25,
+                "ece": 0.10301507537688442,
+                "coverage": {
+                  "0.5": 0.44221105527638194,
+                  "0.8": 0.7420435510887772,
+                  "0.9": 0.8509212730318257
+                }
+              },
+              "historical_median": {
+                "n": 597,
+                "nTotal": 597,
+                "nEffective": 86,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.06371306257807569,
+                "brier": 0.24668983406181003,
+                "ece": 0.0582441431347529,
+                "coverage": {
+                  "0.5": 0.4304857621440536,
+                  "0.8": 0.7554438860971524,
+                  "0.9": 0.8492462311557789
+                }
+              },
+              "unconditional": {
+                "n": 597,
+                "nTotal": 597,
+                "nEffective": 86,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.06360786206759922,
+                "brier": 0.24668983406181003,
+                "ece": 0.0582441431347529,
+                "coverage": {
+                  "0.5": 0.4304857621440536,
+                  "0.8": 0.7554438860971524,
+                  "0.9": 0.8492462311557789
+                }
+              },
+              "price_ridge": {
+                "n": 592,
+                "nTotal": 597,
+                "nEffective": 85,
+                "abstainRate": 0.008375209380234505,
+                "abstainReasons": {
+                  "out_of_distribution": 5
+                },
+                "mae": 0.06645999189419914,
+                "brier": 0.26155360713667225,
+                "ece": 0.14034989970664918,
+                "coverage": {
+                  "0.5": 0.40540540540540543,
+                  "0.8": 0.7347972972972973,
+                  "0.9": 0.8378378378378378
+                }
+              },
+              "ts_analogs": {
+                "n": 7,
+                "nTotal": 597,
+                "nEffective": 2,
+                "abstainRate": 0.9882747068676717,
+                "abstainReasons": {
+                  "insufficient_analogs": 298,
+                  "regime_mismatch": 292
+                },
+                "mae": 0.06747501648573213,
+                "brier": 0.3613417295804587,
+                "ece": 0.266552257266543,
+                "coverage": {
+                  "0.5": 0.14285714285714285,
+                  "0.8": 0.5714285714285714,
+                  "0.9": 0.7142857142857143
+                }
+              }
+            }
+          },
+          "holdout": {
+            "period": [
+              "2025-11-15T01:00:00+00:00",
+              "2026-11-24T01:00:00+00:00"
+            ],
+            "folds": 1,
+            "models": {
+              "zero": {
+                "n": 373,
+                "nTotal": 373,
+                "nEffective": 54,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.0652443099504018,
+                "brier": 0.25,
+                "ece": 0.06568364611260052,
+                "coverage": {
+                  "0.5": 0.49865951742627346,
+                  "0.8": 0.7828418230563002,
+                  "0.9": 0.8847184986595175
+                }
+              },
+              "historical_median": {
+                "n": 373,
+                "nTotal": 373,
+                "nEffective": 54,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.064219113194774,
+                "brier": 0.24578081769024412,
+                "ece": 0.009754950378627558,
+                "coverage": {
+                  "0.5": 0.4906166219839142,
+                  "0.8": 0.7882037533512064,
+                  "0.9": 0.8579088471849866
+                }
+              },
+              "unconditional": {
+                "n": 373,
+                "nTotal": 373,
+                "nEffective": 54,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.06428148119785988,
+                "brier": 0.24578081769024412,
+                "ece": 0.009754950378627558,
+                "coverage": {
+                  "0.5": 0.4906166219839142,
+                  "0.8": 0.7882037533512064,
+                  "0.9": 0.8579088471849866
+                }
+              },
+              "price_ridge": {
+                "n": 373,
+                "nTotal": 373,
+                "nEffective": 54,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.06462622744619001,
+                "brier": 0.24822803591121056,
+                "ece": 0.017997875461581256,
+                "coverage": {
+                  "0.5": 0.4959785522788204,
+                  "0.8": 0.7882037533512064,
+                  "0.9": 0.8579088471849866
+                }
+              },
+              "ts_analogs": {
+                "n": 18,
+                "nTotal": 373,
+                "nEffective": 9,
+                "abstainRate": 0.9517426273458445,
+                "abstainReasons": {
+                  "current_features_unavailable": 6,
+                  "current_features_unavailable+current_regime_unknown": 1,
+                  "insufficient_analogs": 91,
+                  "regime_mismatch": 257
+                },
+                "mae": 0.13120394149393186,
+                "brier": 0.2691110416862986,
+                "ece": 0.13063828216405393,
+                "coverage": {
+                  "0.5": 0.16666666666666666,
+                  "0.8": 0.3333333333333333,
+                  "0.9": 0.3333333333333333
+                }
+              }
+            }
+          }
+        }
+      },
+      "SYN_INDEX": {
+        "samples": 881,
+        "excluded": {
+          "unresolved": 5
+        },
+        "leakageAudit": {
+          "passed": true,
+          "probes": 5,
+          "failures": []
+        },
+        "verdicts": {
+          "price_ridge": {
+            "mae": {
+              "status": "not_proven",
+              "reason": "на holdout нет значимого преимущества над всеми эталонами",
+              "p_threshold": 0.00625
+            },
+            "brier": {
+              "status": "not_proven",
+              "reason": "на holdout нет значимого преимущества над всеми эталонами",
+              "p_threshold": 0.00625
+            }
+          },
+          "ts_analogs": {
+            "mae": {
+              "status": "insufficient_data",
+              "reason": "неперекрывающихся исходов 8 < 52",
+              "p_threshold": 0.00625
+            },
+            "brier": {
+              "status": "insufficient_data",
+              "reason": "неперекрывающихся исходов 8 < 52",
+              "p_threshold": 0.00625
+            }
+          }
+        },
+        "stages": {
+          "development": {
+            "period": [
+              "2024-07-02T01:00:00+00:00",
+              "2025-11-07T01:00:00+00:00"
+            ],
+            "folds": 9,
+            "models": {
+              "zero": {
+                "n": 351,
+                "nTotal": 351,
+                "nEffective": 71,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.0185028717768159,
+                "brier": 0.25,
+                "ece": 0.04415954415954415,
+                "coverage": {
+                  "0.5": 0.43304843304843305,
+                  "0.8": 0.7350427350427351,
+                  "0.9": 0.8632478632478633
+                }
+              },
+              "historical_median": {
+                "n": 351,
+                "nTotal": 351,
+                "nEffective": 71,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.018613432674520924,
+                "brier": 0.25279283294017096,
+                "ece": 0.05208383140944593,
+                "coverage": {
+                  "0.5": 0.4131054131054131,
+                  "0.8": 0.7407407407407407,
+                  "0.9": 0.8461538461538461
+                }
+              },
+              "unconditional": {
+                "n": 351,
+                "nTotal": 351,
+                "nEffective": 71,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.018644832276802664,
+                "brier": 0.25279283294017096,
+                "ece": 0.05208383140944593,
+                "coverage": {
+                  "0.5": 0.4131054131054131,
+                  "0.8": 0.7407407407407407,
+                  "0.9": 0.8461538461538461
+                }
+              },
+              "price_ridge": {
+                "n": 351,
+                "nTotal": 351,
+                "nEffective": 71,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.01979105912511945,
+                "brier": 0.2833261382580264,
+                "ece": 0.14757753199811774,
+                "coverage": {
+                  "0.5": 0.3732193732193732,
+                  "0.8": 0.6866096866096866,
+                  "0.9": 0.8034188034188035
+                }
+              },
+              "ts_analogs": {
+                "n": 7,
+                "nTotal": 351,
+                "nEffective": 5,
+                "abstainRate": 0.98005698005698,
+                "abstainReasons": {
+                  "insufficient_analogs": 209,
+                  "regime_mismatch": 135
+                },
+                "mae": 0.027308769930131076,
+                "brier": 0.27439316329235114,
+                "ece": 0.33344403864857913,
+                "coverage": {
+                  "0.5": 0.14285714285714285,
+                  "0.8": 0.2857142857142857,
+                  "0.9": 0.5714285714285714
+                }
+              }
+            }
+          },
+          "holdout": {
+            "period": [
+              "2025-11-15T01:00:00+00:00",
+              "2026-11-24T01:00:00+00:00"
+            ],
+            "folds": 1,
+            "models": {
+              "zero": {
+                "n": 266,
+                "nTotal": 266,
+                "nEffective": 54,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.018880740777277676,
+                "brier": 0.25,
+                "ece": 0.011278195488721832,
+                "coverage": {
+                  "0.5": 0.45864661654135336,
+                  "0.8": 0.7293233082706767,
+                  "0.9": 0.849624060150376
+                }
+              },
+              "historical_median": {
+                "n": 266,
+                "nTotal": 266,
+                "nEffective": 54,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.01892721493424884,
+                "brier": 0.250996307076053,
+                "ece": 0.03351872267158834,
+                "coverage": {
+                  "0.5": 0.45864661654135336,
+                  "0.8": 0.7593984962406015,
+                  "0.9": 0.8421052631578947
+                }
+              },
+              "unconditional": {
+                "n": 266,
+                "nTotal": 266,
+                "nEffective": 54,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.01888122185722531,
+                "brier": 0.250996307076053,
+                "ece": 0.03351872267158834,
+                "coverage": {
+                  "0.5": 0.45864661654135336,
+                  "0.8": 0.7593984962406015,
+                  "0.9": 0.8421052631578947
+                }
+              },
+              "price_ridge": {
+                "n": 266,
+                "nTotal": 266,
+                "nEffective": 54,
+                "abstainRate": 0,
+                "abstainReasons": {},
+                "mae": 0.01921649887144511,
+                "brier": 0.257158303885807,
+                "ece": 0.05092026226443622,
+                "coverage": {
+                  "0.5": 0.44360902255639095,
+                  "0.8": 0.706766917293233,
+                  "0.9": 0.8345864661654135
+                }
+              },
+              "ts_analogs": {
+                "n": 17,
+                "nTotal": 266,
+                "nEffective": 8,
+                "abstainRate": 0.9360902255639098,
+                "abstainReasons": {
+                  "current_features_unavailable": 3,
+                  "insufficient_analogs": 38,
+                  "regime_mismatch": 208
+                },
+                "mae": 0.01583333020779757,
+                "brier": 0.2440351992839051,
+                "ece": 0.18297496728606996,
+                "coverage": {
+                  "0.5": 0.47058823529411764,
+                  "0.8": 0.7058823529411765,
+                  "0.9": 0.8823529411764706
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

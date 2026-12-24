@@ -77,7 +77,7 @@ async function main(): Promise<void> {
     };
   });
 
-  step("стенд: walk-forward, holdout на синтетике, аудит утечек (около двух минут)");
+  step("стенд: walk-forward, holdout на синтетике, аудит утечек (около трёх минут)");
   await rm(out, { recursive: true, force: true });
   const labDir = path.join(out, "lab");
   const manifest = await writeDataset(path.join(out, "data"), dataset, CONFIG);
